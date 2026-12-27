@@ -224,6 +224,8 @@ If MusePrime saves you time, you can support its development via **Binance Pay**
 
 Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE) for full details.
 
+Originally based on the open-source **multi-agent-account-manager** (Apache-2.0) project, extensively rebuilt and expanded with the Prime Workspace Hub, Broadcast, Side-by-Side Compare, Privacy PIN Lock, full English localization, and cross-platform builds for Windows, Linux, Android (including F-Droid), and iOS.
+
 <sub>MusePrime is an independent open-source project and is not affiliated with or endorsed by Meta, OpenAI, Anthropic, Google, DeepSeek, or xAI.</sub>
 
 ---
