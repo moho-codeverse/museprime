@@ -1,5 +1,6 @@
 #[cfg(desktop)]
 mod browser_bridge;
+mod byok;
 mod desktop_tools;
 mod doc_extract;
 mod extensions;
@@ -71,6 +72,13 @@ async fn get_manager_state(mgr: State<'_, Arc<SessionManager>>) -> Result<Manage
     return Err(error);
   }
   Ok(mgr.get_snapshot().await)
+}
+
+#[tauri::command]
+async fn byok_chat_completion(
+  req: byok::ByokChatRequest,
+) -> Result<byok::ByokChatResponse, String> {
+  byok::run_byok_chat_completion(req).await
 }
 
 #[tauri::command]
@@ -4023,6 +4031,7 @@ pub fn run() {
       build_diagnostic_preview,
       export_diagnostic_bundle,
       submit_diagnostic_report,
+      byok_chat_completion,
     ])
     .build(tauri::generate_context!())
     .expect("error while building tauri application")

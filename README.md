@@ -8,12 +8,14 @@
 
 ### One app. Every Muse account. Zero tab chaos.
 
-A free, local-first multi-account client for **Muse** on **Windows**, **Linux**, **Android**, and **iOS** —<br />
+A free, local-first multi-account AI workspace for **Windows**, **macOS**, **Linux**, **Android**, and **iOS** —<br />
 no browser tab clutter, no ads, no extra sign-up.
 
 <br />
 
 [![Download for Windows](https://img.shields.io/badge/Download_for-Windows_x64-2563eb?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/shihabx01/museprime/releases/latest)
+&nbsp;
+[![Download for macOS](https://img.shields.io/badge/Download_for-macOS_Universal-6366f1?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/shihabx01/museprime/releases/latest)
 &nbsp;
 [![Download for Linux](https://img.shields.io/badge/Download_for-Linux_x64-f59e0b?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/shihabx01/museprime/releases/latest)
 &nbsp;
@@ -26,7 +28,7 @@ no browser tab clutter, no ads, no extra sign-up.
 [![Release](https://img.shields.io/github/v/release/shihabx01/museprime?style=flat-square&color=2563eb&label=Version)](https://github.com/shihabx01/museprime/releases)
 [![Total Downloads](https://img.shields.io/github/downloads/shihabx01/museprime/total?style=flat-square&color=10b981&label=Downloads)](https://github.com/shihabx01/museprime/releases)
 [![Latest Downloads](https://img.shields.io/github/downloads/shihabx01/museprime/latest/total?style=flat-square&color=0ea5e9&label=Latest)](https://github.com/shihabx01/museprime/releases/latest)
-[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20Android%20%7C%20iOS-0ea5e9?style=flat-square)](#%EF%B8%8F-download)
+[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android%20%7C%20iOS-0ea5e9?style=flat-square)](#%EF%B8%8F-download)
 [![License](https://img.shields.io/badge/License-Apache_2.0-10b981?style=flat-square)](LICENSE)
 [![Build & Release](https://github.com/shihabx01/museprime/actions/workflows/release.yml/badge.svg)](https://github.com/shihabx01/museprime/actions/workflows/release.yml)
 [![Stars](https://img.shields.io/github/stars/shihabx01/museprime?style=social)](https://github.com/shihabx01/museprime/stargazers)
@@ -55,11 +57,11 @@ no browser tab clutter, no ads, no extra sign-up.
   <tr>
     <td align="center" width="33%">
       <h3>∞ Unlimited Multi-AI Hub</h3>
-      Run unlimited accounts across <b>Muse, ChatGPT, Gemini, Claude, DeepSeek, Grok, Manus &amp; Perplexity</b> in one clean workspace — 100% free, zero 8-account paywall.
+      Run unlimited accounts across <b>Muse, ChatGPT, Gemini, Claude, DeepSeek, Grok, Manus &amp; Perplexity</b> in one clean workspace — 100% free, zero paywalls.
     </td>
     <td align="center" width="33%">
-      <h3>🗂️ Isolated Containers</h3>
-      Every account gets its own isolated session storage (WebView2 <code>UserDataFolder</code> on Windows, WebView <code>MULTI_PROFILE</code> on Android) with <code>Work / Personal / Research / Creator</code> category tags.
+      <h3>⚡ BYOK API Studio</h3>
+      Connect your own <b>Google Gemini, OpenRouter, Groq, DeepSeek, OpenAI, or local Ollama</b> API keys directly with persistent multi-thread <b>Continue Chat</b> — zero middleman servers.
     </td>
     <td align="center" width="33%">
       <h3>📡 Broadcast &amp; Compare</h3>
@@ -68,16 +70,16 @@ no browser tab clutter, no ads, no extra sign-up.
   </tr>
   <tr>
     <td align="center" width="33%">
-      <h3>🔒 Privacy PIN Lock</h3>
-      Protect all logged-in AI sessions with a local SHA-256 4-digit PIN lock. Zero telemetry, zero ads, and encrypted local backups.
+      <h3>🛡️ Privacy &amp; Security Center</h3>
+      Every account runs in its own isolated container with local SHA-256 <b>Privacy PIN Lock</b>, zero telemetry, zero ads, and 1-click session reload/re-login.
     </td>
     <td align="center" width="33%">
-      <h3>🌐 Per-Account Proxies</h3>
-      Assign dedicated HTTP/HTTPS/SOCKS5 proxies, custom time zones, or import cookies per account cleanly.
+      <h3>🌐 Per-Account Proxies &amp; Guide</h3>
+      Assign dedicated HTTP/HTTPS/SOCKS5 proxies or time zones per account with an interactive Quick-Start Guide, FAQ, and in-app Bug Report tool.
     </td>
     <td align="center" width="33%">
-      <h3>📱 Windows + Android + iOS</h3>
-      Lightweight native Windows installer, universal signed Android APK, and sideloadable iOS IPA, with Prompt Templates, Global Notebook, and encrypted LAN/WebDAV sync.
+      <h3>📱 All 5 Platforms</h3>
+      Official builds for <b>Windows, macOS Universal, Linux, Android (ARM64 + ARMv7a) &amp; iOS</b>, plus Prompt Templates, Global Notebook, and LAN/WebDAV sync.
     </td>
   </tr>
 </table>
@@ -103,13 +105,14 @@ no browser tab clutter, no ads, no extra sign-up.
 | Platform | Package | Requirements | Latest Release |
 | :--- | :--- | :--- | :--- |
 | 🪟 **Windows** | MSI Installer & Portable ZIP | Windows 10 / 11 (x64) | [**Download Latest (MSI / ZIP)**](https://github.com/shihabx01/museprime/releases/latest) |
+| 🍎 **macOS** | Universal DMG (`.dmg`) | macOS 13+ (Apple Silicon M1–M4 & Intel) | [**Download Latest `.dmg`**](https://github.com/shihabx01/museprime/releases/latest) |
 | 🐧 **Linux** | AppImage & `.deb` | Ubuntu 22.04+ / Debian / Arch / Fedora (x64) | [**Download Latest (`.AppImage` / `.deb`)**](https://github.com/shihabx01/museprime/releases/latest) |
 | 🤖 **Android** | Universal Signed APK (`.apk`) | Android 7.0+ (ARM64 & ARMv7a) | [**Download Latest `.apk`**](https://github.com/shihabx01/museprime/releases/latest) |
-| 🍎 **iOS** | Unsigned Sideload IPA (`.ipa`) | iOS 16.0+ (arm64 iPhone) | [**Download Latest `.ipa`**](https://github.com/shihabx01/museprime/releases/latest) · [**AltStore / SideStore Source**](https://raw.githubusercontent.com/shihabx01/museprime/main/altstore.json) |
-| 💻 **macOS** | Source build | macOS 14+ | [Build from source](#%EF%B8%8F-building-from-source) |
+| 📱 **iOS** | Unsigned Sideload IPA (`.ipa`) | iOS 16.0+ (arm64 iPhone) | [**Download Latest `.ipa`**](https://github.com/shihabx01/museprime/releases/latest) · [**AltStore / SideStore Source**](https://raw.githubusercontent.com/shihabx01/museprime/main/altstore.json) |
 
-> **Windows:** Installer is not code-signed yet — if SmartScreen prompts, click **More info → Run anyway**.  
-> **Android:** Allow **Install unknown apps** when prompted, then install the signed `.apk`. Future updates install in 1 click directly inside MusePrime, F-Droid, or Obtainium!  
+> **Windows:** Installer is not code-signed yet — if SmartScreen prompts, click **More info → Run anyway** (`.msi` + Portable `.zip` only, zero NSIS false positives).  
+> **macOS:** Drag **MusePrime.app** into **Applications**. If macOS blocks the unsigned community build, run `xattr -cr /Applications/MusePrime.app` in Terminal or click **Open Anyway** in **System Settings → Privacy & Security**.  
+> **Android:** Allow **Install unknown apps** when prompted, then install the universal signed `.apk` (supports both 64-bit & 32-bit phones). Future updates install in 1 click directly inside MusePrime, F-Droid, or Obtainium!  
 > **iOS:** Add our source (`https://raw.githubusercontent.com/shihabx01/museprime/main/altstore.json`) in **SideStore**, **AltStore**, **ESign**, **Feather**, or **Scarlet** for 1-tap install & updates — or sideload the `.ipa` directly with **Sideloadly** / **TrollStore**.
 
 ---

@@ -2055,6 +2055,7 @@ impl SessionManager {
     #[cfg(not(target_os = "macos"))]
     {
       let _ = parsed_uuid;
+      let _ = std::fs::create_dir_all(profile_dir);
       builder = builder.data_directory(profile_dir.to_path_buf());
     }
 
@@ -2184,8 +2185,18 @@ impl SessionManager {
       },
     ).await?;
     #[cfg(not(windows))]
-    let webview = main_win.add_child(build(), init_pos, init_size)
-      .map_err(|error| format!("创建独立账号视图失败: {error}"))?;
+    let webview = {
+      let mut wv_builder = build();
+      #[cfg(target_os = "linux")]
+      if let Some(parsed_proxy) = proxy_url.clone() {
+        let effective = crate::proxy_bridge::resolve_local_http_proxy(&parsed_proxy)
+          .unwrap_or(parsed_proxy);
+        wv_builder = wv_builder.proxy_url(effective);
+      }
+      main_win
+        .add_child(wv_builder, init_pos, init_size)
+        .map_err(|error| format!("创建独立账号视图失败: {error}"))?
+    };
 
     let (effective_zoom, keep_behind, keep_offscreen_win) = {
       let locked = self.inner.lock().await;

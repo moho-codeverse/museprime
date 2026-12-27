@@ -66,6 +66,7 @@ import {
   isPrivacyLocked,
   isPrivacyModalOpen,
   isPrivacyPinEnabled,
+  openPrivacyLockModal,
   renderCategoryFilterBar,
   renderPrimeBroadcastView,
   renderPrimeCompareView,
@@ -75,7 +76,15 @@ import {
   renderProviderBrandBadge,
   type PrimeSitePreset,
 } from "./prime_hub";
+import {
+  bindPrimeProEvents,
+  initPrimeProState,
+  isPrimeProModalOpen,
+  openPrimeProModal,
+  renderPrimeProModals,
+} from "./prime_pro";
 initPrimeHubState();
+initPrimeProState();
 import {
   attachLiquidLens,
   animateModalMorphClose,
@@ -3620,6 +3629,7 @@ function syncDesktopOverlayActive(): void {
     desktopTab === "compare" ||
     isPrivacyLocked() ||
     isPrivacyModalOpen() ||
+    isPrimeProModalOpen() ||
     Boolean(findDesktopExtensionTab(desktopTab)?.hidesNativeWebview) ||
     !isDesktopSplitLeftVisible();
   if (lastSyncedDesktopOverlayActive === shouldHide) return;
@@ -4689,6 +4699,7 @@ function renderDesktopTopCapsuleBar(state: ManagerSnapshot): string {
           <button class="lg-topbar-chip ${desktopTab === "chats" ? "active" : ""}" data-desktop-tab="chats" type="button">Chats</button>
           <button class="lg-topbar-chip ${desktopTab === "broadcast" ? "active" : ""}" data-desktop-tab="broadcast" type="button">Broadcast</button>
           <button class="lg-topbar-chip ${desktopTab === "compare" ? "active" : ""}" data-desktop-tab="compare" type="button">Compare</button>
+          <button class="lg-topbar-chip" data-ph-action="open-byok" type="button">API Studio</button>
           <button class="lg-topbar-chip ${desktopTab === "contacts" ? "active" : ""}" data-desktop-tab="contacts" type="button">${tHtml("通讯录")}</button>
           <button class="lg-topbar-chip ${desktopTab === "pools" ? "active" : ""}" data-desktop-tab="pools" type="button">${tHtml("代理池")}</button>
           <button class="lg-topbar-chip ${desktopTab === "notes" ? "active" : ""}" data-desktop-tab="notes" type="button">${tHtml("笔记本")}</button>
@@ -9665,6 +9676,16 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
               <span class="ph-adv-sub">${tHtml("Optional · Proxy, Time zone, Cookie")}</span>
             </summary>
             <div class="ph-adv-body">
+              <div class="ph-proxy-guide">
+                <div class="ph-proxy-guide-title">🌍 Country / IP Block or Session Expired?</div>
+                <div class="ph-proxy-guide-text">
+                  For Claude, Grok, or Muse blocks: turn on a device VPN (ProtonVPN / 1.1.1.1 WARP) <strong>OR</strong> assign a dedicated proxy below for this account only.
+                </div>
+                <div class="ph-proxy-guide-codes">
+                  <code>http://user:pass@ip:port</code>
+                  <code>socks5://ip:port</code>
+                </div>
+              </div>
               ${advancedFieldsHtml}
             </div>
           </details>
@@ -16346,6 +16367,7 @@ function render(): void {
           ${renderDownloadToast()}
           ${renderModal(snapshot, provider)}
           ${renderPrivacyPinModal()}
+          ${renderPrimeProModals(snapshot, isPrivacyPinEnabled())}
           ${renderPrivacyLockOverlay()}
         </div>
       `;
@@ -16396,6 +16418,7 @@ function render(): void {
           ${renderDownloadToast()}
           ${renderModal(snapshot, provider)}
           ${renderPrivacyPinModal()}
+          ${renderPrimeProModals(snapshot, isPrivacyPinEnabled())}
           ${renderPrivacyLockOverlay()}
         </div>
       `;
@@ -16479,6 +16502,7 @@ function render(): void {
         ${renderDownloadToast()}
         ${renderModal(snapshot, provider)}
         ${renderPrivacyPinModal()}
+          ${renderPrimeProModals(snapshot, isPrivacyPinEnabled())}
         ${renderPrivacyLockOverlay()}
       </div>
     `;
@@ -17284,6 +17308,86 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       });
     },
     onLockStateChange: () => {
+      syncDesktopOverlayActive();
+    },
+    reloginAccount: async (pid: string, uuid: string) => {
+      if (!isMobilePlatform(state.platform)) {
+        changeDesktopTab("chats");
+      }
+      viewMode = "provider";
+      clearUnreadForTarget(unreadKeyForAccount(pid as ProviderId, uuid));
+      await callCommand("switch_account", { providerId: pid, uuid });
+      await callCommand("reload_account", { providerId: pid, uuid });
+      syncDesktopOverlayActive();
+      if (snapshot) {
+        snapshot.notice = "Session refreshed — sign in if prompted";
+        rerenderPreservingScroll();
+      }
+    },
+    openByokStudio: () => {
+      openPrimeProModal("byok");
+      syncDesktopOverlayActive();
+      rerenderPreservingScroll();
+    },
+    openGuideModal: () => {
+      openPrimeProModal("guide");
+      syncDesktopOverlayActive();
+      rerenderPreservingScroll();
+    },
+    openSecurityModal: () => {
+      openPrimeProModal("security");
+      syncDesktopOverlayActive();
+      rerenderPreservingScroll();
+    },
+    openBugModal: () => {
+      openPrimeProModal("bug");
+      syncDesktopOverlayActive();
+      rerenderPreservingScroll();
+    },
+  });
+
+  bindPrimeProEvents(state, {
+    rerender: () => rerenderPreservingScroll(),
+    showToast: (text: string) => {
+      if (snapshot) {
+        snapshot.notice = text;
+        rerenderPreservingScroll();
+      }
+    },
+    openExternalUrl: (url: string) => {
+      void invoke("open_external_url", { url }).catch(() => {
+        window.open(url, "_blank", "noopener,noreferrer");
+      });
+    },
+    saveToNotebook: async (title: string, content: string) => {
+      await callCommand("upsert_note", {
+        id: null,
+        title,
+        content,
+        tags: ["API Studio"],
+        pinned: false,
+        sourceLabel: "MusePrime API Studio",
+      });
+    },
+    openPrivacyLock: () => {
+      openPrivacyLockModal();
+      syncDesktopOverlayActive();
+      rerenderPreservingScroll();
+    },
+    openAddAccount: () => {
+      void setModal({
+        kind: "add",
+        providerId: provider.id,
+        draft: "",
+        proxyDraft: "",
+        proxyViaRelayDraft: false,
+        proxyPoolIdDraft: "",
+        proxyPoolNodeIdDraft: "",
+        timezoneDraft: "",
+        cookieDraft: "",
+      });
+    },
+    syncOverlay: () => {
       syncDesktopOverlayActive();
     },
   });

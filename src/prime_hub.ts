@@ -149,6 +149,11 @@ export interface PrimeHubCallbacks {
   sendNativeDirectPrompt: (providerId: string, uuid: string, prompt: string) => Promise<string>;
   saveNote: (title: string, content: string) => Promise<void> | void;
   onLockStateChange: () => void;
+  reloginAccount?: (providerId: string, uuid: string) => Promise<void> | void;
+  openByokStudio?: () => void;
+  openGuideModal?: () => void;
+  openSecurityModal?: () => void;
+  openBugModal?: () => void;
 }
 
 // Persistent state
@@ -386,6 +391,11 @@ const ICON_PH_SPARK = `<svg width="18" height="18" viewBox="0 0 24 24" fill="non
 const ICON_PH_THEME = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`;
 const ICON_PH_COPY = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
 const ICON_PH_EXTERNAL = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`;
+export const ICON_PH_API = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>`;
+const ICON_PH_GUIDE = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
+const ICON_PH_SHIELD = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
+const ICON_PH_BUG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/></svg>`;
+const ICON_PH_RELOAD = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>`;
 
 // ---------------------------------------------------------------------------
 // Shared Category Filter Bar (usable in Accounts tab too)
@@ -478,6 +488,7 @@ function renderHubAccountCard(
           }
         </div>
       </div>
+      <button class="ph-relogin-btn" data-ph-relogin-provider="${escapeHtml(acc.providerId)}" data-ph-relogin-uuid="${escapeHtml(acc.uuid)}" title="Reload / Re-login session" aria-label="Reload or re-login session" type="button">${ICON_PH_RELOAD}</button>
       <span class="ph-account-chevron" aria-hidden="true">›</span>
     </div>
   `;
@@ -523,6 +534,8 @@ export function renderPrimeHomeView(
           </div>
           <div class="ph-topbar-actions">
             <span class="ph-unlimited-badge">∞ Unlimited</span>
+            <button class="ph-icon-btn" data-ph-action="open-guide" title="Quick Guide & FAQ" type="button">${ICON_PH_GUIDE}</button>
+            <button class="ph-icon-btn" data-ph-action="open-security" title="Privacy & Security Trust" type="button">${ICON_PH_SHIELD}</button>
             <button class="ph-icon-btn ${pinEnabled ? "is-armed" : ""}" data-ph-action="lock" title="${pinEnabled ? "Lock workspace" : "Set Privacy PIN"}" type="button">${ICON_PH_LOCK}</button>
           </div>
         </header>
@@ -538,6 +551,8 @@ export function renderPrimeHomeView(
           </div>
           <div class="ph-topbar-actions">
             <span class="ph-unlimited-badge">∞ Unlimited · Free</span>
+            <button class="ph-btn ph-btn-ghost" data-ph-action="open-guide" type="button">${ICON_PH_GUIDE}<span>Guide</span></button>
+            <button class="ph-btn ph-btn-ghost" data-ph-action="open-security" type="button">${ICON_PH_SHIELD}<span>Security</span></button>
             <button class="ph-btn ph-btn-ghost" data-ph-action="lock" type="button">${ICON_PH_LOCK}<span>${pinEnabled ? "Lock Now" : "Privacy Lock"}</span></button>
             <button class="ph-btn ph-btn-primary" data-ph-action="add-account" type="button">${ICON_PH_PLUS}<span>Add Account</span></button>
           </div>
@@ -609,6 +624,10 @@ export function renderPrimeHomeView(
             <button class="ph-link-btn" data-ph-action="goto-accounts" type="button">Manage all →</button>
           </div>
           <div class="ph-actions-grid">
+            <button class="ph-action-tile" data-ph-action="open-byok" type="button">
+              <span class="ph-action-icon ph-ic-violet">${ICON_PH_API}</span>
+              <span class="ph-action-label">API Studio</span>
+            </button>
             <button class="ph-action-tile" data-ph-action="goto-accounts" type="button">
               <span class="ph-action-icon ph-ic-blue">${ICON_PH_ACCOUNTS}</span>
               <span class="ph-action-label">Accounts</span>
@@ -629,9 +648,17 @@ export function renderPrimeHomeView(
               <span class="ph-action-icon ph-ic-slate">${ICON_PH_THEME}</span>
               <span class="ph-action-label">Themes</span>
             </button>
-            <button class="ph-action-tile" data-ph-action="lock-settings" type="button">
-              <span class="ph-action-icon ph-ic-rose">${ICON_PH_LOCK}</span>
-              <span class="ph-action-label">Privacy Lock</span>
+            <button class="ph-action-tile" data-ph-action="open-guide" type="button">
+              <span class="ph-action-icon ph-ic-teal">${ICON_PH_GUIDE}</span>
+              <span class="ph-action-label">Guide &amp; FAQ</span>
+            </button>
+            <button class="ph-action-tile" data-ph-action="open-security" type="button">
+              <span class="ph-action-icon ph-ic-emerald">${ICON_PH_SHIELD}</span>
+              <span class="ph-action-label">Security</span>
+            </button>
+            <button class="ph-action-tile" data-ph-action="open-bug" type="button">
+              <span class="ph-action-icon ph-ic-rose">${ICON_PH_BUG}</span>
+              <span class="ph-action-label">Report Bug</span>
             </button>
           </div>
         </section>
@@ -1176,6 +1203,21 @@ export function bindPrimeHubEvents(state: ManagerSnapshot, cb: PrimeHubCallbacks
     });
   });
 
+  // 1-click Re-login / Reload session on account card
+  document.querySelectorAll<HTMLElement>("[data-ph-relogin-provider]").forEach((btn) => {
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const pid = btn.dataset.phReloginProvider;
+      const uuid = btn.dataset.phReloginUuid;
+      if (!pid || !uuid) return;
+      if (cb.reloginAccount) {
+        void cb.reloginAccount(pid, uuid);
+      } else {
+        void cb.openAccount(pid, uuid);
+      }
+    });
+  });
+
   // Open account card
   document.querySelectorAll<HTMLElement>("[data-ph-open-provider]").forEach((el) => {
     el.addEventListener("click", () => {
@@ -1218,6 +1260,14 @@ export function bindPrimeHubEvents(state: ManagerSnapshot, cb: PrimeHubCallbacks
         cb.openTab("broadcast");
       } else if (action === "goto-compare") {
         cb.openTab("compare");
+      } else if (action === "open-byok") {
+        cb.openByokStudio?.();
+      } else if (action === "open-guide") {
+        cb.openGuideModal?.();
+      } else if (action === "open-security") {
+        cb.openSecurityModal?.();
+      } else if (action === "open-bug") {
+        cb.openBugModal?.();
       } else if (action === "lock") {
         lockWorkspaceNow();
         cb.onLockStateChange();

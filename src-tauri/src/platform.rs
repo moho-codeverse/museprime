@@ -1993,7 +1993,9 @@ pub fn raise_desktop_webview_to_front(webview: &tauri::Webview) {
   raise_macos_webview_to_front(webview);
   #[cfg(windows)]
   raise_windows_webview_to_front(webview);
-  #[cfg(not(any(target_os = "macos", windows)))]
+  #[cfg(target_os = "linux")]
+  let _ = webview.show();
+  #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
   let _ = webview;
 }
 

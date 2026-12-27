@@ -3878,8 +3878,13 @@ impl SessionManager {
               #[cfg(target_os = "macos")]
               platform::apply_macos_webview_bottom_corners(&acc_wv, 19.0);
               let _ = acc_wv.show();
+            } else {
+              #[cfg(target_os = "linux")]
+              let _ = acc_wv.show();
             }
             platform::raise_desktop_webview_to_front(&acc_wv);
+            #[cfg(target_os = "linux")]
+            let _ = acc_wv.set_focus();
             Self::set_right_webview_input_frozen(&acc_wv, false);
           }
         }
