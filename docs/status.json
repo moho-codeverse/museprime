@@ -1,7 +1,15 @@
 {
   "updatedAt": "2026-12-28",
-  "latestVersion": "v0.9.16",
+  "latestVersion": "v0.9.17",
   "items": [
+    {
+      "id": "remove-unused-login-ui",
+      "title": "Removed Unused App-Level Sign In Option from Settings & Topbar",
+      "status": "fixed",
+      "version": "v0.9.17",
+      "note": "MusePrime is 100% local-first with no account login required. Replaced the unused Sign In card in Settings with a clean local-first badge and quick Report Bug shortcut.",
+      "date": "2026-12-28"
+    },
     {
       "id": "wa-desktop-mode",
       "title": "Unlimited WhatsApp Web & 1-Tap Desktop Mode Toggle on Mobile",
