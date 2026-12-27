@@ -140,14 +140,33 @@ class AccountWebActivity : AppCompatActivity() {
     ) { result ->
         val callback = pendingFilePathCallback ?: return@registerForActivityResult
         pendingFilePathCallback = null
+        mainWebView?.onResume()
+        popupWebView?.onResume()
         if (result.resultCode != RESULT_OK) {
             callback.onReceiveValue(null)
             return@registerForActivityResult
         }
         val data = result.data
+        val collected = mutableListOf<Uri>()
         val clip = data?.clipData
-        val uris = if (clip != null && clip.itemCount > 0) {
-            Array(clip.itemCount) { i -> clip.getItemAt(i).uri }
+        if (clip != null && clip.itemCount > 0) {
+            for (i in 0 until clip.itemCount) {
+                clip.getItemAt(i)?.uri?.let { collected.add(it) }
+            }
+        }
+        if (collected.isEmpty()) {
+            data?.data?.let { collected.add(it) }
+        }
+        val uris = if (collected.isNotEmpty()) {
+            collected.forEach { uri ->
+                runCatching {
+                    contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    )
+                }
+            }
+            collected.toTypedArray()
         } else {
             WebChromeClient.FileChooserParams.parseResult(result.resultCode, data)
         }
@@ -733,13 +752,18 @@ class AccountWebActivity : AppCompatActivity() {
             if (scheme == "data") return true
             if (scheme != "https" && scheme != "http") return false
             val queryNames = runCatching { uri.queryParameterNames }.getOrDefault(emptySet())
-            if (queryNames.any {
+            val hasAzureSas = queryNames.any { it.equals("sig", ignoreCase = true) } &&
+                queryNames.any { it.equals("sv", ignoreCase = true) }
+            if (hasAzureSas || queryNames.any {
                     it.equals("response-content-disposition", ignoreCase = true) ||
                         it.equals("content-disposition", ignoreCase = true) ||
                         it.equals("rscd", ignoreCase = true) ||
                         it.equals("download", ignoreCase = true) ||
+                        it.equals("filename", ignoreCase = true) ||
                         it.equals("media_grant", ignoreCase = true) ||
-                        it.equals("x-amz-signature", ignoreCase = true)
+                        it.equals("x-amz-signature", ignoreCase = true) ||
+                        it.equals("x-goog-signature", ignoreCase = true) ||
+                        it.equals("ossaccesskeyid", ignoreCase = true)
                 }
             ) {
                 return true
@@ -1803,27 +1827,7 @@ class AccountWebActivity : AppCompatActivity() {
                         filePathCallback.onReceiveValue(null)
                         return true
                     }
-                    cancelPendingFileChooser()
-                    pendingFilePathCallback = filePathCallback
-                    val allowMultiple = fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE
-                    val primaryIntent = runCatching {
-                        fileChooserParams?.createIntent()?.apply {
-                            if (allowMultiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                        }
-                    }.getOrNull()
-                    if (primaryIntent != null && runCatching { fileChooserLauncher.launch(primaryIntent) }.isSuccess) {
-                        return true
-                    }
-                    val fallbackIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "*/*"
-                        if (allowMultiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                    }
-                    if (runCatching { fileChooserLauncher.launch(fallbackIntent) }.isSuccess) {
-                        return true
-                    }
-                    cancelPendingFileChooser()
-                    return false
+                    return launchWebFileChooser(filePathCallback, fileChooserParams)
                 }
             }
 
@@ -2060,6 +2064,18 @@ class AccountWebActivity : AppCompatActivity() {
                     pendingWebPermissionAllowedResources = null
                 }
             }
+
+            override fun onShowFileChooser(
+                webView: WebView,
+                filePathCallback: ValueCallback<Array<Uri>>,
+                fileChooserParams: FileChooserParams?,
+            ): Boolean {
+                if (webView !== popupWebView) {
+                    filePathCallback.onReceiveValue(null)
+                    return true
+                }
+                return launchWebFileChooser(filePathCallback, fileChooserParams)
+            }
         }
 
         popupWebView = popup
@@ -2231,6 +2247,96 @@ class AccountWebActivity : AppCompatActivity() {
         finish()
     }
 
+    private fun normalizeAcceptMimeTypes(rawTypes: Array<String>?): List<String> {
+        if (rawTypes.isNullOrEmpty()) return emptyList()
+        val mimeMap = MimeTypeMap.getSingleton()
+        val result = LinkedHashSet<String>()
+        for (raw in rawTypes) {
+            for (part in raw.split(',')) {
+                val token = part.trim().lowercase()
+                if (token.isEmpty()) continue
+                if (token == "*/*") return emptyList()
+                if (token.contains('/')) {
+                    result.add(token)
+                } else {
+                    val ext = token.removePrefix(".")
+                    val mapped = mimeMap.getMimeTypeFromExtension(ext)
+                    if (!mapped.isNullOrBlank()) {
+                        result.add(mapped)
+                    } else if (ext in setOf("jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "avif")) {
+                        result.add("image/*")
+                    } else if (ext in setOf("mp4", "mov", "webm", "mkv", "avi", "m4v", "3gp")) {
+                        result.add("video/*")
+                    }
+                }
+            }
+        }
+        return result.toList()
+    }
+
+    private fun buildPickerIntent(
+        action: String,
+        mimeTypes: List<String>,
+        allowMultiple: Boolean,
+    ): Intent {
+        return Intent(action).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            if (allowMultiple) {
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            }
+            when {
+                mimeTypes.isEmpty() -> {
+                    type = "*/*"
+                }
+                mimeTypes.size == 1 -> {
+                    type = mimeTypes[0]
+                }
+                mimeTypes.all { it.startsWith("image/") } -> {
+                    type = "image/*"
+                }
+                mimeTypes.all { it.startsWith("video/") } -> {
+                    type = "video/*"
+                }
+                else -> {
+                    type = "*/*"
+                    putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes.toTypedArray())
+                }
+            }
+        }
+    }
+
+    private fun launchWebFileChooser(
+        filePathCallback: ValueCallback<Array<Uri>>,
+        fileChooserParams: WebChromeClient.FileChooserParams?,
+    ): Boolean {
+        cancelPendingFileChooser()
+        pendingFilePathCallback = filePathCallback
+        val allowMultiple = fileChooserParams?.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE
+        val mimeTypes = normalizeAcceptMimeTypes(fileChooserParams?.acceptTypes)
+        val title = AccountSessionLanguage.text("选择图片、视频或文件", "Choose photo, video, or file")
+
+        val getContentIntent = buildPickerIntent(Intent.ACTION_GET_CONTENT, mimeTypes, allowMultiple)
+        if (runCatching { fileChooserLauncher.launch(Intent.createChooser(getContentIntent, title)) }.isSuccess) {
+            return true
+        }
+        val openDocIntent = buildPickerIntent(Intent.ACTION_OPEN_DOCUMENT, mimeTypes, allowMultiple)
+        if (runCatching { fileChooserLauncher.launch(Intent.createChooser(openDocIntent, title)) }.isSuccess) {
+            return true
+        }
+        val fallbackIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            type = "*/*"
+            if (allowMultiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        }
+        if (runCatching { fileChooserLauncher.launch(fallbackIntent) }.isSuccess) {
+            return true
+        }
+        cancelPendingFileChooser()
+        return false
+    }
+
     private fun cancelPendingFileChooser() {
         pendingFilePathCallback?.onReceiveValue(null)
         pendingFilePathCallback = null
@@ -2327,7 +2433,7 @@ class AccountWebActivity : AppCompatActivity() {
                 setSupportMultipleWindows(supportMultipleWindows)
                 javaScriptCanOpenWindowsAutomatically = false
                 allowFileAccess = false
-                allowContentAccess = false
+                allowContentAccess = true
                 mediaPlaybackRequiresUserGesture = false
                 useWideViewPort = true
                 loadWithOverviewMode = true
@@ -2659,7 +2765,7 @@ class AccountWebActivity : AppCompatActivity() {
                         requestMethod = "GET"
                         instanceFollowRedirects = false
                         if (userAgent.isNotEmpty()) setRequestProperty("User-Agent", userAgent)
-                        if (!probeAttachment && isSameSiteOrAllowedHost(initialParsed.host, currentUrl.host, spec.allowedHosts)) {
+                        if (isSameSiteOrAllowedHost(initialParsed.host, currentUrl.host, spec.allowedHosts)) {
                             profileCookieManager?.getCookie(currentUrl.toString())
                                 ?.takeIf { it.isNotEmpty() }
                                 ?.let { setRequestProperty("Cookie", it) }
@@ -2695,9 +2801,22 @@ class AccountWebActivity : AppCompatActivity() {
                 }
                 val contentDisp = response.getHeaderField("Content-Disposition")
                 val serverMime = response.contentType ?: declaredMime
+                val cleanServerMime = serverMime?.substringBefore(';')?.trim()?.lowercase().orEmpty()
+                val isDownloadableMime = cleanServerMime.startsWith("image/") ||
+                    cleanServerMime.startsWith("video/") ||
+                    cleanServerMime.startsWith("audio/") ||
+                    cleanServerMime == "application/octet-stream" ||
+                    cleanServerMime == "application/pdf" ||
+                    cleanServerMime == "application/zip" ||
+                    cleanServerMime == "application/x-zip-compressed" ||
+                    cleanServerMime == "application/gzip" ||
+                    cleanServerMime == "application/msword" ||
+                    cleanServerMime.startsWith("application/vnd.") ||
+                    cleanServerMime == "text/csv" ||
+                    cleanServerMime == "text/markdown"
                 if (probeAttachment &&
                     !contentDisp?.substringBefore(';')?.trim().equals("attachment", ignoreCase = true) &&
-                    !serverMime?.substringBefore(';')?.trim().equals("application/octet-stream", ignoreCase = true)
+                    !isDownloadableMime
                 ) {
                     return@execute
                 }
