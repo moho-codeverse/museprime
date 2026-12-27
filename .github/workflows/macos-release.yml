@@ -111,7 +111,17 @@ jobs:
           cp -R "$APP_PATH" dmg_stage/
           ln -s /Applications dmg_stage/Applications
           DMG_OUT="out/MusePrime_${VER}_macos_universal.dmg"
-          hdiutil create -volname "MusePrime ${VER}" -srcfolder dmg_stage -ov -format UDZO "$DMG_OUT"
+          APP_MB="$(du -sm dmg_stage | awk '{print $1}')"
+          DMG_MB=$(( APP_MB + 160 ))
+          echo "Staging size: ${APP_MB}MB -> creating ${DMG_MB}MB HFS+ DMG"
+          hdiutil create -size "${DMG_MB}m" -fs HFS+ -volname "MusePrime ${VER}" -ov tmp_rw.dmg
+          MOUNT_DIR="$(hdiutil attach -nobrowse -noverify tmp_rw.dmg | grep '/Volumes/' | sed 's/.*\(\/Volumes\/.*\)/\1/' | head -n 1)"
+          echo "Mounted at: $MOUNT_DIR"
+          cp -a dmg_stage/. "$MOUNT_DIR/"
+          sync
+          hdiutil detach "$MOUNT_DIR" -force
+          hdiutil convert tmp_rw.dmg -format UDZO -imagekey zlib-level=9 -ov -o "$DMG_OUT"
+          rm -f tmp_rw.dmg
           ls -lh "$DMG_OUT"
 
       - name: Upload macOS DMG artifact
