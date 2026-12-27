@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MusePrime — Free &amp; Open-Source Multi-AI Workspace (Direct Download)</title>
+  <meta name="description" content="Download MusePrime latest version in 1 tap for Android, Windows, macOS, Linux & iOS. Unlimited isolated AI accounts (Muse, ChatGPT, Claude, Gemini, DeepSeek, Grok), BYOK API Studio, Broadcast & Compare — 100% Free & Open Source." />
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <meta property="og:title" content="MusePrime — Direct 1-Tap Download (Latest Version)" />
+  <meta property="og:description" content="Unlimited isolated AI accounts in one free, open-source app for Android, Windows, macOS, Linux & iOS." />
+  <meta property="og:image" content="https://shihabx01.github.io/museprime/logo.png" />
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0f1626;
+      --surface-2: #151f35;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #16a34a;
+      --green-glow: rgba(22, 163, 74, 0.35);
+      --blue: #2563eb;
+      --blue-glow: rgba(37, 99, 235, 0.35);
+      --violet: #7c3aed;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Bengali", Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at 18% 0%, rgba(37, 99, 235, 0.22), transparent 44%),
+                  radial-gradient(circle at 82% 8%, rgba(16, 185, 129, 0.16), transparent 42%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 20px 16px 56px;
+    }
+    .inapp-banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+    .inapp-banner strong { color: #ffffff; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .brand img {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .brand-name {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .brand-tag {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .lang-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 12.5px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .hero {
+      background: linear-gradient(180deg, rgba(21, 31, 53, 0.92), rgba(15, 22, 38, 0.96));
+      border: 1px solid var(--border-strong);
+      border-radius: 24px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .ver-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #10b981;
+      box-shadow: 0 0 10px #10b981;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 5vw, 34px);
+      font-weight: 850;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+    .sub {
+      margin: 0 auto 22px;
+      max-width: 560px;
+      color: var(--muted);
+      font-size: 14.5px;
+    }
+    .primary-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 430px;
+      padding: 16px 22px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #16a34a, #059669);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 16.5px;
+      font-weight: 800;
+      box-shadow: 0 12px 32px var(--green-glow);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .primary-cta.is-blue {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      box-shadow: 0 12px 32px var(--blue-glow);
+    }
+    .primary-cta:hover { transform: translateY(-2px); }
+    .primary-cta:active { transform: scale(0.98); }
+    .cta-meta {
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .trust-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .trust-chip {
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+    }
+    .section-title {
+      margin: 28px 0 12px;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px;
+    }
+    @media (max-width: 620px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card.is-detected {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.08), var(--surface));
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 750;
+    }
+    .badge {
+      font-size: 10.5px;
+      font-weight: 750;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+    }
+    .badge.green {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+    }
+    .card-desc {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: auto;
+    }
+    .dl-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 13px;
+      border-radius: 11px;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--blue);
+      flex: 1 1 auto;
+      text-align: center;
+    }
+    .dl-btn.green { background: var(--green); }
+    .dl-btn.ghost {
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: #e2e8f0;
+    }
+    .dl-btn.disabled {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+    .steps {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 620px) {
+      .steps { grid-template-columns: 1fr; }
+    }
+    .step-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px 13px;
+    }
+    .step-n {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--blue);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .step-t { font-size: 13.5px; font-weight: 750; margin-bottom: 3px; }
+    .step-d { font-size: 12px; color: var(--muted); }
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    footer a { color: #93c5fd; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="inapp-banner" class="inapp-banner">
+      ⚠️ <strong>Facebook / Messenger ব্রাউজার ব্যবহার করছেন?</strong><br />
+      উপরের ডানদিকের <strong>⋮</strong> মেনুতে ট্যাপ করে <strong>"Open in Chrome / External browser"</strong> দিন — তাহলে ডাউনলোড ১ ট্যাপেই শুরু হবে!
+    </div>
+
+    <header class="topbar">
+      <div class="brand">
+        <img src="./logo.png" alt="MusePrime Logo" />
+        <div>
+          <div class="brand-name">MusePrime</div>
+          <div class="brand-tag" data-i18n="brandTag">Free &amp; Open-Source Multi-AI Workspace</div>
+        </div>
+      </div>
+      <button id="lang-toggle" class="lang-btn" type="button">English</button>
+    </header>
+
+    <section class="hero">
+      <div class="ver-pill">
+        <span class="dot"></span>
+        <span id="version-badge">Latest Release · v0.9.14</span>
+      </div>
+      <h1 data-i18n="heroTitle">এক অ্যাপে আনলিমিটেড AI একাউন্ট</h1>
+      <p class="sub" data-i18n="heroSub">
+        Muse, ChatGPT, Claude, Gemini, DeepSeek, Grok — সব একাউন্ট আলাদা সেশনে + BYOK API Studio, Broadcast, Compare ও Privacy PIN Lock। ১০০% ফ্রি ও Open Source।
+      </p>
+
+      <a id="primary-cta" class="primary-cta" href="https://github.com/shihabx01/museprime/releases/download/v0.9.14/MusePrime_0.9.14_android.apk">
+        ⬇️ <span id="primary-cta-text">Android-এর জন্য ডাউনলোড করুন (.APK)</span>
+      </a>
+      <div id="cta-meta" class="cta-meta">Direct official GitHub download · সব 32-bit ও 64-bit ফোনে চলে</div>
+
+      <div class="trust-row">
+        <span class="trust-chip">✅ 100% Open Source (Apache-2.0)</span>
+        <span class="trust-chip">🔒 Local-First · Zero Tracking</span>
+        <span class="trust-chip">♾️ Unlimited Accounts · Free</span>
+      </div>
+    </section>
+
+    <div class="section-title">
+      <span data-i18n="allPlatforms">সব ডিভাইসের ডাইরেক্ট ডাউনলোড</span>
+      <span id="live-ver-small" style="font-size:12px;color:#94a3b8;font-weight:600;">v0.9.14</span>
+    </div>
+
+    <div class="grid">
+      <article class="card" id="card-android">
+        <div class="card-head">
+          <div class="card-title">🤖 Android</div>
+          <span class="badge green">Universal APK</span>
+        </div>
+        <div class="card-desc" data-i18n="androidDesc">সব Android 7+ (64-bit ও 32-bit) ফোনের জন্য সাইনড APK + F-Droid অটো-আপডেট।</div>
+        <div class="btn-row">
+          <a id="btn-android" class="dl-btn green" href="https://github.com/shihabx01/museprime/releases/download/v0.9.14/MusePrime_0.9.14_android.apk">⬇️ Download APK</a>
+          <a class="dl-btn ghost" href="https://shihabx01.github.io/fdroid-repo/" target="_blank" rel="noopener">📦 F-Droid</a>
+        </div>
+      </article>
+
+      <article class="card" id="card-windows">
+        <div class="card-head">
+          <div class="card-title">🪟 Windows (PC / Laptop)</div>
+          <span class="badge">x64 Clean MSI</span>
+        </div>
+        <div class="card-desc" data-i18n="winDesc">Windows 10/11-এর জন্য ক্লিন MSI ইনস্টলার অথবা ইনস্টল ছাড়াই চালাতে Portable ZIP।</div>
+        <div class="btn-row">
+          <a id="btn-win-msi" class="dl-btn" href="https://github.com/shihabx01/museprime/releases/download/v0.9.14/MusePrime_0.9.14_x64.msi">⬇️ MSI Installer</a>
+          <a id="btn-win-zip" class="dl-btn ghost" href="https://github.com/shihabx01/museprime/releases/download/v0.9.14/MusePrime_0.9.14_x64-portable.zip">ZIP Portable</a>
+        </div>
+      </article>
+
+      <article class="card" id="card-macos">
+        <div class="card-head">
+          <div class="card-title">🍎 macOS (MacBook / iMac)</div>
+          <span class="badge">M1–M4 + Intel</span>
+        </div>
+        <div class="card-desc" data-i18n="macDesc">Apple Silicon (M1/M2/M3/M4) ও Intel Mac-এর জন্য Universal `.dmg`।</div>
+        <div class="btn-row">
+          <a id="btn-macos" class="dl-btn" href="https://github.com/shihabx01/museprime/releases/download/v0.9.14/MusePrime_0.9.14_macos_universal.dmg">⬇️ Download macOS DMG</a>
+        </div>
+      </article>
+
+      <article class="card" id="card-linux">
+        <div class="card-head">
+          <div class="card-title">🐧 Linux (x64)</div>
+          <span class="badge">AppImage + .deb</span>
+        </div>
+        <div class="card-desc" data-i18n="linuxDesc">Ubuntu, Debian, Mint, Pop!_OS-এর জন্য `.deb` এবং যেকোনো Distro-র জন্য `.AppImage`।</div>
+        <div class="btn-row">
+          <a id="btn-linux-deb" class="dl-btn" href="https://github.com/shihabx01/museprime/releases/download/v0.9.14/MusePrime_0.9.14_amd64.deb">⬇️ .deb</a>
+          <a id="btn-linux-app" class="dl-btn ghost" href="https://github.com/shihabx01/museprime/releases/download/v0.9.14/MusePrime_0.9.14_x86_64.AppImage">AppImage</a>
+        </div>
+      </article>
+
+      <article class="card" id="card-ios" style="grid-column: 1 / -1;">
+        <div class="card-head">
+          <div class="card-title">📱 iPhone / iOS</div>
+          <span class="badge">SideStore · AltStore · IPA</span>
+        </div>
+        <div class="card-desc" data-i18n="iosDesc">SideStore, AltStore, ESign, Feather বা Sideloadly দিয়ে ইনস্টল করুন।</div>
+        <div class="btn-row">
+          <a id="btn-ios" class="dl-btn" href="https://github.com/shihabx01/museprime/releases/download/v0.9.14/MusePrime_0.9.14_ios.ipa">⬇️ Download iOS IPA</a>
+          <a class="dl-btn ghost" href="https://raw.githubusercontent.com/shihabx01/museprime/main/altstore.json" target="_blank" rel="noopener">🔗 Copy SideStore / AltStore Source</a>
+        </div>
+      </article>
+    </div>
+
+    <div class="section-title" data-i18n="howTitle">কীভাবে ইনস্টল করবেন? (৩ ধাপে)</div>
+    <div class="steps">
+      <div class="step-item">
+        <div class="step-n">1</div>
+        <div class="step-t" data-i18n="s1t">উপরের বাটনে ট্যাপ করুন</div>
+        <div class="step-d" data-i18n="s1d">Browser ওয়ার্নিং দেখালে <strong>Download anyway / Keep</strong> চাপুন।</div>
+      </div>
+      <div class="step-item">
+        <div class="step-n">2</div>
+        <div class="step-t" data-i18n="s2t">ফাইল ওপেন করে ইনস্টল দিন</div>
+        <div class="step-d" data-i18n="s2d">Android-এ <strong>Install unknown apps</strong> অন করুন; Windows-এ SmartScreen এলে <strong>More info → Run anyway</strong>।</div>
+      </div>
+      <div class="step-item">
+        <div class="step-n">3</div>
+        <div class="step-t" data-i18n="s3t">আপনার AI একাউন্ট যোগ করুন</div>
+        <div class="step-d" data-i18n="s3d">প্রতিটি একাউন্ট আলাদা isolated সেশনে লগইন থাকবে — লিমিট শেষ হলে ১ ট্যাপে সুইচ!</div>
+      </div>
+    </div>
+
+    <footer>
+      <div>
+        <a href="https://github.com/shihabx01/museprime" target="_blank" rel="noopener">GitHub Source Code</a> ·
+        <a href="https://github.com/shihabx01/museprime/releases/latest" target="_blank" rel="noopener">GitHub Release Page</a> ·
+        <a href="https://shihabx01.github.io/fdroid-repo/" target="_blank" rel="noopener">F-Droid Repo</a> ·
+        <a href="https://github.com/shihabx01/museprime/issues/new" target="_blank" rel="noopener">Report Bug</a>
+      </div>
+      <div>Built with ❤️ by Shihab Mahmud · Apache-2.0 Open Source</div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const ua = navigator.userAgent || "";
+      if (/FBAN|FBAV|FB_IAB|Messenger|Instagram/i.test(ua)) {
+        document.getElementById("inapp-banner").style.display = "block";
+      }
+
+      const detectOS = () => {
+        if (/Android/i.test(ua)) return "android";
+        if (/iPhone|iPad|iPod/i.test(ua)) return "ios";
+        if (/Windows/i.test(ua)) return "windows";
+        if (/Macintosh|Mac OS X/i.test(ua)) return "macos";
+        if (/Linux/i.test(ua)) return "linux";
+        return "android";
+      };
+      const os = detectOS();
+      const detectedCard = document.getElementById("card-" + os);
+      if (detectedCard) detectedCard.classList.add("is-detected");
+
+      const I18N = {
+        bn: {
+          toggle: "English",
+          brandTag: "ফ্রি ও ওপেন-সোর্স Multi-AI ওয়ার্কস্পেস",
+          heroTitle: "এক অ্যাপে আনলিমিটেড AI একাউন্ট",
+          heroSub: "Muse, ChatGPT, Claude, Gemini, DeepSeek, Grok — সব একাউন্ট আলাদা সেশনে + BYOK API Studio, Broadcast, Compare ও Privacy PIN Lock। ১০০% ফ্রি ও Open Source।",
+          allPlatforms: "সব ডিভাইসের ডাইরেক্ট ডাউনলোড",
+          androidDesc: "সব Android 7+ (64-bit ও 32-bit) ফোনের জন্য সাইনড APK + F-Droid অটো-আপডেট।",
+          winDesc: "Windows 10/11-এর জন্য ক্লিন MSI ইনস্টলার অথবা ইনস্টল ছাড়াই চালাতে Portable ZIP।",
+          macDesc: "Apple Silicon (M1/M2/M3/M4) ও Intel Mac-এর জন্য Universal .dmg।",
+          linuxDesc: "Ubuntu, Debian, Mint-এর জন্য .deb এবং যেকোনো Linux Distro-র জন্য AppImage।",
+          iosDesc: "SideStore, AltStore, ESign, Feather বা Sideloadly দিয়ে ইনস্টল করুন।",
+          howTitle: "কীভাবে ইনস্টল করবেন? (৩ ধাপে)",
+          s1t: "উপরের বাটনে ট্যাপ করুন",
+          s1d: "Browser ওয়ার্নিং দেখালে <strong>Download anyway / Keep</strong> চাপুন।",
+          s2t: "ফাইল ওপেন করে ইনস্টল দিন",
+          s2d: "Android-এ <strong>Install unknown apps</strong> অন করুন; Windows-এ SmartScreen এলে <strong>More info → Run anyway</strong>।",
+          s3t: "আপনার AI একাউন্ট যোগ করুন",
+          s3d: "প্রতিটি একাউন্ট আলাদা isolated সেশনে লগইন থাকবে — লিমিট শেষ হলে ১ ট্যাপে সুইচ!",
+          cta: {
+            android: "Android-এর জন্য ডাউনলোড করুন (.APK)",
+            windows: "Windows-এর জন্য ডাউনলোড করুন (.MSI)",
+            macos: "macOS-এর জন্য ডাউনলোড করুন (.DMG)",
+            linux: "Linux-এর জন্য ডাউনলোড করুন (.deb)",
+            ios: "iPhone / iOS-এর জন্য ডাউনলোড করুন (.IPA)"
+          }
+        },
+        en: {
+          toggle: "বাংলা",
+          brandTag: "Free & Open-Source Multi-AI Workspace",
+          heroTitle: "Unlimited AI Accounts in One App",
+          heroSub: "Run Muse, ChatGPT, Claude, Gemini, DeepSeek & Grok in isolated containers + BYOK API Studio, Broadcast, Compare & Privacy PIN Lock. 100% Free & Open Source.",
+          allPlatforms: "Direct Downloads for All Devices",
+          androidDesc: "Universal signed APK for all Android 7+ phones (ARM64 & ARMv7a) + F-Droid auto-updates.",
+          winDesc: "Clean MSI installer for Windows 10/11 or zero-install Portable ZIP.",
+          macDesc: "Universal .dmg for both Apple Silicon (M1–M4) & Intel Macs.",
+          linuxDesc: ".deb package for Ubuntu / Debian / Mint and universal AppImage for all distros.",
+          iosDesc: "Install via SideStore, AltStore, ESign, Feather, or Sideloadly.",
+          howTitle: "How to Install (3 Simple Steps)",
+          s1t: "Tap the Download Button",
+          s1d: "If Chrome asks to confirm, tap <strong>Download anyway / Keep</strong>.",
+          s2t: "Open & Install the File",
+          s2d: "Allow <strong>Install unknown apps</strong> on Android; on Windows SmartScreen click <strong>More info → Run anyway</strong>.",
+          s3t: "Sign In to Your AI Accounts",
+          s3d: "Each account stays isolated in its own session — switch in 1 tap whenever limits run out!",
+          cta: {
+            android: "Download for Android (.APK)",
+            windows: "Download for Windows (.MSI)",
+            macos: "Download for macOS (.DMG)",
+            linux: "Download for Linux (.deb)",
+            ios: "Download for iPhone / iOS (.IPA)"
+          }
+        }
+      };
+
+      let lang = "bn";
+      let latestAssets = {
+        tag: "v0.9.14",
+        android: "https://github.com/shihabx01/museprime/releases/download/v0.9.14/MusePrime_0.9.14_android.apk",
+        winMsi: "https://github.com/shihabx01/museprime/releases/download/v0.9.14/MusePrime_0.9.14_x64.msi",
+        winZip: "https://github.com/shihabx01/museprime/releases/download/v0.9.14/MusePrime_0.9.14_x64-portable.zip",
+        macos: "https://github.com/shihabx01/museprime/releases/download/v0.9.14/MusePrime_0.9.14_macos_universal.dmg",
+        linuxDeb: "https://github.com/shihabx01/museprime/releases/download/v0.9.14/MusePrime_0.9.14_amd64.deb",
+        linuxApp: "https://github.com/shihabx01/museprime/releases/download/v0.9.14/MusePrime_0.9.14_x86_64.AppImage",
+        ios: "https://github.com/shihabx01/museprime/releases/download/v0.9.14/MusePrime_0.9.14_ios.ipa",
+        sizes: {}
+      };
+
+      function fmtMB(bytes) {
+        return bytes ? (bytes / 1048576).toFixed(1) + " MB" : "";
+      }
+
+      function applyUI() {
+        const dict = I18N[lang];
+        document.getElementById("lang-toggle").textContent = dict.toggle;
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const key = el.getAttribute("data-i18n");
+          if (dict[key]) el.innerHTML = dict[key];
+        });
+        document.getElementById("version-badge").textContent = "Latest Release · " + latestAssets.tag;
+        document.getElementById("live-ver-small").textContent = latestAssets.tag;
+
+        document.getElementById("btn-android").href = latestAssets.android;
+        document.getElementById("btn-win-msi").href = latestAssets.winMsi;
+        document.getElementById("btn-win-zip").href = latestAssets.winZip;
+        document.getElementById("btn-macos").href = latestAssets.macos;
+        document.getElementById("btn-linux-deb").href = latestAssets.linuxDeb;
+        document.getElementById("btn-linux-app").href = latestAssets.linuxApp;
+        document.getElementById("btn-ios").href = latestAssets.ios;
+
+        const cta = document.getElementById("primary-cta");
+        const ctaText = document.getElementById("primary-cta-text");
+        const ctaMeta = document.getElementById("cta-meta");
+        const map = {
+          android: { url: latestAssets.android, size: latestAssets.sizes.android, blue: false },
+          windows: { url: latestAssets.winMsi, size: latestAssets.sizes.winMsi, blue: true },
+          macos: { url: latestAssets.macos, size: latestAssets.sizes.macos, blue: true },
+          linux: { url: latestAssets.linuxDeb, size: latestAssets.sizes.linuxDeb, blue: true },
+          ios: { url: latestAssets.ios, size: latestAssets.sizes.ios, blue: true }
+        };
+        const chosen = map[os] || map.android;
+        cta.href = chosen.url;
+        cta.classList.toggle("is-blue", chosen.blue);
+        ctaText.textContent = dict.cta[os] || dict.cta.android;
+        const sizeStr = chosen.size ? " · " + fmtMB(chosen.size) : "";
+        ctaMeta.textContent = "Direct Official Download · MusePrime " + latestAssets.tag + sizeStr;
+      }
+
+      document.getElementById("lang-toggle").addEventListener("click", () => {
+        lang = lang === "bn" ? "en" : "bn";
+        applyUI();
+      });
+
+      applyUI();
+
+      // Dynamically sync with GitHub Latest Release so new versions update automatically forever!
+      fetch("https://api.github.com/repos/shihabx01/museprime/releases/latest", {
+        headers: { Accept: "application/vnd.github+json" }
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!data || !Array.isArray(data.assets)) return;
+          latestAssets.tag = data.tag_name || latestAssets.tag;
+          for (const a of data.assets) {
+            const n = (a.name || "").toLowerCase();
+            if (n.endsWith(".apk")) {
+              latestAssets.android = a.browser_download_url;
+              latestAssets.sizes.android = a.size;
+            } else if (n.endsWith(".msi")) {
+              latestAssets.winMsi = a.browser_download_url;
+              latestAssets.sizes.winMsi = a.size;
+            } else if (n.endsWith("portable.zip")) {
+              latestAssets.winZip = a.browser_download_url;
+              latestAssets.sizes.winZip = a.size;
+            } else if (n.endsWith(".dmg")) {
+              latestAssets.macos = a.browser_download_url;
+              latestAssets.sizes.macos = a.size;
+            } else if (n.endsWith(".deb")) {
+              latestAssets.linuxDeb = a.browser_download_url;
+              latestAssets.sizes.linuxDeb = a.size;
+            } else if (n.endsWith(".appimage")) {
+              latestAssets.linuxApp = a.browser_download_url;
+              latestAssets.sizes.linuxApp = a.size;
+            } else if (n.endsWith(".ipa")) {
+              latestAssets.ios = a.browser_download_url;
+              latestAssets.sizes.ios = a.size;
+            }
+          }
+          applyUI();
+        })
+        .catch(() => {});
+    })();
+  </script>
+</body>
+</html>
