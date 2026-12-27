@@ -62,7 +62,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-          cache-on-failure: true
+          key: macos-universal-v2
+          cache-targets: false
 
       - name: Stamp version ${{ steps.target.outputs.version }}
         env:
@@ -110,6 +111,8 @@ jobs:
           lipo -info "$APP_PATH/Contents/MacOS/"* || true
           cp -R "$APP_PATH" dmg_stage/
           ln -s /Applications dmg_stage/Applications
+          rm -rf src-tauri/target/aarch64-apple-darwin src-tauri/target/x86_64-apple-darwin src-tauri/target/universal-apple-darwin
+          df -h .
           DMG_OUT="out/MusePrime_${VER}_macos_universal.dmg"
           APP_MB="$(du -sm dmg_stage | awk '{print $1}')"
           DMG_MB=$(( APP_MB + 160 ))
