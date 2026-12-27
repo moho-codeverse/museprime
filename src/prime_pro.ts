@@ -149,10 +149,38 @@ let byokConfig: ByokConfig = {
 };
 let byokThreads: ByokThread[] = [];
 
-// Bug report draft
+// Bug report & live fix status state
+interface LiveFixItem {
+  id: string;
+  title: string;
+  status: string;
+  version?: string | null;
+  note?: string | null;
+  date?: string | null;
+}
+interface LiveFixStatusResponse {
+  updatedAt: string;
+  latestVersion: string;
+  webhookEnabled: boolean;
+  items: LiveFixItem[];
+}
+interface CommunityReportResponse {
+  delivered: boolean;
+  configured: boolean;
+  message: string;
+}
+
+let bugViewTab: "send" | "status" = "send";
 let bugKind: "bug" | "feature" = "bug";
 let bugTitle = "";
 let bugDetails = "";
+let bugContact = "";
+let bugSending = false;
+let bugFeedbackMsg = "";
+let bugFeedbackIsError = false;
+let liveStatusLoading = false;
+let liveStatusError = "";
+let liveStatusData: LiveFixStatusResponse | null = null;
 
 function escapeHtml(raw: string): string {
   return String(raw ?? "")
@@ -257,8 +285,23 @@ function createByokThread(): ByokThread {
   return thread;
 }
 
+async function loadLiveFixStatus(rerender: () => void): Promise<void> {
+  if (liveStatusLoading) return;
+  liveStatusLoading = true;
+  liveStatusError = "";
+  rerender();
+  try {
+    liveStatusData = await invoke<LiveFixStatusResponse>("fetch_live_fix_status");
+  } catch (err) {
+    liveStatusError = typeof err === "string" ? err : err instanceof Error ? err.message : String(err);
+  } finally {
+    liveStatusLoading = false;
+    rerender();
+  }
+}
+
 function formatAppDiagnostics(state: ManagerSnapshot): string {
-  const appVer = "0.9.14";
+  const appVer = "0.9.16";
   const plat = state.platform || navigator.platform || "unknown";
   const theme = document.documentElement.dataset.theme || "system";
   const lang = navigator.language || "en";
@@ -474,46 +517,127 @@ function renderSecurityModal(state: ManagerSnapshot, pinEnabled: boolean): strin
 
 function renderBugModal(state: ManagerSnapshot): string {
   const diagPreview = formatAppDiagnostics(state);
+  const fixedCount = liveStatusData?.items.filter((i) => i.status === "fixed").length ?? 0;
+
   return `
     <div class="ph-modal-backdrop" data-pp-backdrop="1">
-      <div class="ph-modal-card pp-modal-wide" role="dialog" aria-modal="true" aria-label="Report Bug or Request Feature">
+      <div class="ph-modal-card pp-modal-wide" role="dialog" aria-modal="true" aria-label="Direct Report & Live Fix Status">
         <div class="pp-modal-head">
           <div class="pp-modal-brand">
             <span class="pp-shield-badge">🐞</span>
             <div>
-              <div class="ph-modal-title">Report a Bug / Request Feature</div>
-              <div class="ph-modal-sub">Help us make MusePrime even better — diagnostics auto-attached</div>
+              <div class="ph-modal-title">Direct Report &amp; Live Fix Status</div>
+              <div class="ph-modal-sub">Send bugs or ideas directly — no GitHub login needed · Track fixes live</div>
             </div>
           </div>
           <button class="pp-close-btn" data-pp-close="1" aria-label="Close" type="button">✕</button>
         </div>
 
-        <div class="pp-modal-body">
-          <div class="pp-tabs-row">
-            <button class="pp-tab-btn ${bugKind === "bug" ? "active" : ""}" data-pp-bug-kind="bug" type="button">🐞 Bug Report</button>
-            <button class="pp-tab-btn ${bugKind === "feature" ? "active" : ""}" data-pp-bug-kind="feature" type="button">✨ Feature Request</button>
-          </div>
-
-          <label class="pp-field">
-            <span class="pp-field-label">Short Summary</span>
-            <input id="pp-bug-title" class="pp-input" type="text" placeholder="${bugKind === "bug" ? "e.g. Account switch blank on Ubuntu / Session expired on Muse" : "e.g. Add custom keyboard shortcut or export PDF"}" value="${escapeHtml(bugTitle)}" />
-          </label>
-
-          <label class="pp-field">
-            <span class="pp-field-label">Details (Steps to reproduce or idea)</span>
-            <textarea id="pp-bug-details" class="pp-textarea" rows="4" placeholder="${bugKind === "bug" ? "Tell us what happened and what you expected..." : "Describe how this feature would help your workflow..."}">${escapeHtml(bugDetails)}</textarea>
-          </label>
-
-          <div class="pp-diag-box">
-            <div class="pp-diag-head">Auto-attached Diagnostics (Zero passwords or private data)</div>
-            <pre class="pp-diag-pre">${escapeHtml(diagPreview)}</pre>
-          </div>
+        <div class="pp-tabs-row">
+          <button class="pp-tab-btn ${bugViewTab === "send" ? "active" : ""}" data-pp-bug-view="send" type="button">📝 Send Report</button>
+          <button class="pp-tab-btn ${bugViewTab === "status" ? "active" : ""}" data-pp-bug-view="status" type="button">📊 Live Fix Status${fixedCount > 0 ? ` (${fixedCount} Fixed)` : ""}</button>
         </div>
 
-        <div class="pp-modal-foot">
-          <button class="ph-btn ph-btn-ghost" data-pp-bug-copy="1" type="button">📋 Copy for Messenger / Support</button>
-          <button class="ph-btn ph-btn-primary" data-pp-bug-submit="1" type="button">Open GitHub Issue ↗</button>
-        </div>
+        ${
+          bugViewTab === "send"
+            ? `
+          <div class="pp-modal-body">
+            <div class="pp-tabs-row" style="padding:0;">
+              <button class="pp-tab-btn ${bugKind === "bug" ? "active" : ""}" data-pp-bug-kind="bug" type="button">🐞 Bug Report</button>
+              <button class="pp-tab-btn ${bugKind === "feature" ? "active" : ""}" data-pp-bug-kind="feature" type="button">✨ Feature Idea</button>
+            </div>
+
+            ${
+              bugFeedbackMsg
+                ? `<div class="${bugFeedbackIsError ? "pp-error-banner" : "pp-callout pp-callout-blue"}" style="margin:0;">${escapeHtml(bugFeedbackMsg)}</div>`
+                : ""
+            }
+
+            <label class="pp-field">
+              <span class="pp-field-label">Short Summary (বাংলা বা English)</span>
+              <input id="pp-bug-title" class="pp-input" type="text" placeholder="${bugKind === "bug" ? "e.g. Photo upload issue / Login redirect / Slow load" : "e.g. Add custom shortcut or new platform preset"}" value="${escapeHtml(bugTitle)}" />
+            </label>
+
+            <label class="pp-field">
+              <span class="pp-field-label">Details (কী সমস্যা হচ্ছে বা কী ফিচার চান)</span>
+              <textarea id="pp-bug-details" class="pp-textarea" rows="3" placeholder="${bugKind === "bug" ? "Tell us which platform (Muse / ChatGPT / WhatsApp) and what happened..." : "Describe how this feature would help you..."}">${escapeHtml(bugDetails)}</textarea>
+            </label>
+
+            <label class="pp-field">
+              <span class="pp-field-label">Your Name / Telegram / Facebook (Optional — so we can reply)</span>
+              <input id="pp-bug-contact" class="pp-input" type="text" placeholder="e.g. @username or your name" value="${escapeHtml(bugContact)}" />
+            </label>
+
+            <div class="pp-diag-box">
+              <div class="pp-diag-head">Auto-attached Safe Diagnostics (Zero passwords or cookies)</div>
+              <pre class="pp-diag-pre">${escapeHtml(diagPreview)}</pre>
+            </div>
+          </div>
+
+          <div class="pp-modal-foot">
+            <button class="ph-btn ph-btn-ghost pp-btn-sm" data-pp-bug-copy="1" type="button">📋 Copy</button>
+            <button class="ph-btn ph-btn-ghost pp-btn-sm" data-pp-bug-submit="1" type="button">GitHub ↗</button>
+            <div class="pp-foot-right">
+              <button class="ph-btn ph-btn-primary" data-pp-bug-direct="1" type="button" ${bugSending ? "disabled" : ""}>${bugSending ? "Sending..." : "🚀 Send Directly"}</button>
+            </div>
+          </div>
+        `
+            : `
+          <div class="pp-modal-body">
+            <div class="pp-status-bar">
+              <span>${
+                liveStatusData
+                  ? `Latest: <strong>${escapeHtml(liveStatusData.latestVersion)}</strong> · Updated ${escapeHtml(liveStatusData.updatedAt)}`
+                  : "Live community bug fixes & upcoming roadmap"
+              }</span>
+              <button class="ph-btn ph-btn-ghost pp-btn-sm" data-pp-status-refresh="1" type="button" ${liveStatusLoading ? "disabled" : ""}>${liveStatusLoading ? "Loading..." : "↻ Refresh"}</button>
+            </div>
+
+            ${
+              liveStatusError
+                ? `<div class="pp-error-banner" style="margin:0;">${escapeHtml(liveStatusError)}</div>`
+                : liveStatusLoading && !liveStatusData
+                  ? `<div class="pp-callout pp-callout-blue">Loading live fix tracker from MusePrime...</div>`
+                  : liveStatusData && liveStatusData.items.length > 0
+                    ? `
+                      <div class="pp-fix-list">
+                        ${liveStatusData.items
+                          .map((item) => {
+                            const badgeCls =
+                              item.status === "fixed"
+                                ? "is-fixed"
+                                : item.status === "in_progress"
+                                  ? "is-wip"
+                                  : "is-planned";
+                            const badgeLabel =
+                              item.status === "fixed"
+                                ? `✅ Fixed${item.version ? ` · ${item.version}` : ""}`
+                                : item.status === "in_progress"
+                                  ? "🔧 Fixing Now"
+                                  : "🗓️ Planned";
+                            return `
+                              <div class="pp-fix-card">
+                                <div class="pp-fix-top">
+                                  <span class="pp-fix-title">${escapeHtml(item.title)}</span>
+                                  <span class="pp-fix-badge ${badgeCls}">${escapeHtml(badgeLabel)}</span>
+                                </div>
+                                ${item.note ? `<div class="pp-fix-note">${escapeHtml(item.note)}</div>` : ""}
+                              </div>
+                            `;
+                          })
+                          .join("")}
+                      </div>
+                    `
+                    : `<div class="pp-callout pp-callout-blue">Tap Refresh to load the latest fix tracker.</div>`
+            }
+          </div>
+
+          <div class="pp-modal-foot">
+            <button class="ph-btn ph-btn-ghost" data-pp-bug-view="send" type="button">← Submit New Report</button>
+            <button class="ph-btn ph-btn-primary" data-pp-close="1" type="button">Done</button>
+          </div>
+        `
+        }
       </div>
     </div>
   `;
@@ -768,7 +892,28 @@ export function bindPrimeProEvents(state: ManagerSnapshot, cb: PrimeProCallbacks
     cb.rerender();
   });
 
-  // Bug Report bindings
+  // Bug Report & Live Fix Status bindings
+  if (activeModal === "bug" && bugViewTab === "status" && !liveStatusData && !liveStatusLoading && !liveStatusError) {
+    void loadLiveFixStatus(cb.rerender);
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-pp-bug-view]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.ppBugView;
+      if (next === "send" || next === "status") {
+        bugViewTab = next;
+        cb.rerender();
+        if (next === "status" && !liveStatusData && !liveStatusLoading) {
+          void loadLiveFixStatus(cb.rerender);
+        }
+      }
+    });
+  });
+
+  document.querySelector<HTMLElement>("[data-pp-status-refresh='1']")?.addEventListener("click", () => {
+    void loadLiveFixStatus(cb.rerender);
+  });
+
   document.querySelectorAll<HTMLElement>("[data-pp-bug-kind]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const k = btn.dataset.ppBugKind;
@@ -789,15 +934,68 @@ export function bindPrimeProEvents(state: ManagerSnapshot, cb: PrimeProCallbacks
     bugDetails = detailsInput.value;
   });
 
+  const contactInput = document.querySelector<HTMLInputElement>("#pp-bug-contact");
+  contactInput?.addEventListener("input", () => {
+    bugContact = contactInput.value;
+  });
+
   document.querySelector<HTMLElement>("[data-pp-bug-copy='1']")?.addEventListener("click", async () => {
-    const summary = `[${bugKind === "bug" ? "Bug Report" : "Feature Request"}] ${bugTitle.trim() || "MusePrime Feedback"}\n${bugDetails.trim() || "(No details provided)"}\n\n---\n${formatAppDiagnostics(state)}`;
+    const contactLine = bugContact.trim() ? `\nContact: ${bugContact.trim()}` : "";
+    const summary = `[${bugKind === "bug" ? "Bug Report" : "Feature Request"}] ${bugTitle.trim() || "MusePrime Feedback"}${contactLine}\n${bugDetails.trim() || "(No details provided)"}\n\n---\n${formatAppDiagnostics(state)}`;
     const ok = await copyText(summary);
-    cb.showToast(ok ? "Diagnostics copied! Paste it in Messenger or GitHub." : "Copy failed");
+    cb.showToast(ok ? "Report copied! Paste it in Messenger or Telegram." : "Copy failed");
   });
 
   document.querySelector<HTMLElement>("[data-pp-bug-submit='1']")?.addEventListener("click", () => {
     cb.openExternalUrl(buildGithubIssueUrl(state));
     cb.showToast("Opening pre-filled GitHub Issue...");
+  });
+
+  document.querySelector<HTMLElement>("[data-pp-bug-direct='1']")?.addEventListener("click", async () => {
+    if (bugSending) return;
+    if (!bugTitle.trim() && !bugDetails.trim()) {
+      bugFeedbackMsg = "Please write a short summary or details first.";
+      bugFeedbackIsError = true;
+      cb.rerender();
+      return;
+    }
+    bugSending = true;
+    bugFeedbackMsg = "";
+    bugFeedbackIsError = false;
+    cb.rerender();
+    try {
+      const res = await invoke<CommunityReportResponse>("submit_community_report", {
+        req: {
+          kind: bugKind,
+          title: bugTitle.trim() || "MusePrime User Report",
+          details: bugDetails.trim() || "(No details provided)",
+          contact: bugContact.trim() || null,
+          diagnostics: formatAppDiagnostics(state),
+          appVersion: "0.9.16",
+          platform: state.platform || navigator.platform || "unknown",
+        },
+      });
+      if (res.delivered) {
+        bugTitle = "";
+        bugDetails = "";
+        bugFeedbackMsg = "✅ " + res.message;
+        bugFeedbackIsError = false;
+        cb.showToast("Report sent directly to the MusePrime team!");
+      } else {
+        const contactLine = bugContact.trim() ? `\nContact: ${bugContact.trim()}` : "";
+        const summary = `[${bugKind === "bug" ? "Bug Report" : "Feature Request"}] ${bugTitle.trim()}${contactLine}\n${bugDetails.trim()}\n\n---\n${formatAppDiagnostics(state)}`;
+        await copyText(summary);
+        bugFeedbackMsg = "📋 Direct relay not active yet — we copied your report to clipboard! Paste it directly in Messenger or tap GitHub ↗.";
+        bugFeedbackIsError = false;
+        cb.showToast("Report copied to clipboard for Messenger!");
+      }
+    } catch (err) {
+      bugFeedbackMsg = typeof err === "string" ? err : err instanceof Error ? err.message : String(err);
+      bugFeedbackIsError = true;
+    } finally {
+      bugSending = false;
+      cb.rerender();
+    }
   });
 
   // BYOK API Studio bindings

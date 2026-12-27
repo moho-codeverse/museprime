@@ -87,6 +87,24 @@ export const PRIME_AI_PRESETS: PrimeSitePreset[] = [
     tagline: "AI answer engine",
     accent: "#0891B2",
   },
+  {
+    id: "whatsapp",
+    name: "WhatsApp Web",
+    shortName: "WA",
+    entryUrl: "https://web.whatsapp.com/",
+    allowedHosts: "web.whatsapp.com, whatsapp.com, whatsapp.net",
+    tagline: "Multi-WhatsApp · Auto PC Mode QR",
+    accent: "#25D366",
+  },
+  {
+    id: "telegram",
+    name: "Telegram Web",
+    shortName: "TG",
+    entryUrl: "https://web.telegram.org/a/",
+    allowedHosts: "web.telegram.org, telegram.org",
+    tagline: "Multi-Telegram accounts",
+    accent: "#0088CC",
+  },
 ];
 
 export const PRIME_CATEGORIES: Array<{ id: PrimeCategory; label: string }> = [
@@ -340,6 +358,8 @@ export function detectAiBrandKey(provider: Pick<ProviderInfo, "id" | "name" | "s
   if (haystack.includes("grok") || haystack.includes("x.ai")) return "grok";
   if (haystack.includes("manus")) return "manus";
   if (haystack.includes("perplexity")) return "perplexity";
+  if (haystack.includes("whatsapp")) return "whatsapp";
+  if (haystack.includes("telegram")) return "telegram";
   if (haystack.includes("kimi") || haystack.includes("moonshot")) return "kimi";
   if (provider.id === "muse" || haystack.includes("muse")) return "muse";
   return null;
@@ -364,6 +384,10 @@ export function renderAiBrandSvg(brandKey: string, extraClass = ""): string {
       return `<span class="${cls}" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V7l5 6 3-4 3 4 5-6v11"/></svg></span>`;
     case "perplexity":
       return `<span class="${cls}" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 7l7 5 7-5"/><path d="M5 17l7-5 7 5"/><rect x="5" y="7" width="14" height="10" rx="1"/></svg></span>`;
+    case "whatsapp":
+      return `<span class="${cls}" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l1.65-3.8A9 9 0 1 1 8.4 19.6L3 21z"/><path d="M9.2 9.1c.2-.4.5-.5.8-.5h.5c.2 0 .4.1.5.4l.7 1.6c.1.2.1.5-.1.7l-.5.6c-.1.1-.2.3-.1.5.4.8 1.2 1.6 2 2 .2.1.4 0 .5-.1l.6-.5c.2-.2.5-.2.7-.1l1.6.7c.3.1.4.3.4.5v.5c0 .3-.1.6-.5.8-.6.4-1.7.5-3.1-.1-1.6-.7-3.4-2.5-4.1-4.1-.6-1.4-.5-2.5-.1-3.1z"/></svg></span>`;
+    case "telegram":
+      return `<span class="${cls}" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5L2 12.5l7 1.8M21 5l-2.8 14.5L11.5 15M21 5L9 14.3M9 14.3v4.7l2.5-4"/></svg></span>`;
     case "kimi":
       return `<span class="${cls}" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5v14"/><path d="M17 5l-7 7 7 7"/></svg></span>`;
     default:

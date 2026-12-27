@@ -2157,3 +2157,89 @@ html[data-theme="dark"] .ph-ic-teal,
     max-width: 96%;
   }
 }
+
+/* WhatsApp & Telegram brand badges + Live Fix Status Tracker cards */
+.ph-brand-whatsapp {
+  background: rgba(37, 211, 102, 0.16);
+  color: #16a34a;
+}
+html[data-theme="dark"] .ph-brand-whatsapp,
+:root.dark .ph-brand-whatsapp {
+  background: rgba(37, 211, 102, 0.22);
+  color: #4ade80;
+}
+.ph-brand-telegram {
+  background: rgba(0, 136, 204, 0.16);
+  color: #0284c7;
+}
+html[data-theme="dark"] .ph-brand-telegram,
+:root.dark .ph-brand-telegram {
+  background: rgba(56, 189, 248, 0.2);
+  color: #38bdf8;
+}
+
+.pp-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--ph-text-muted);
+}
+
+.pp-fix-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.pp-fix-card {
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: var(--ph-surface-2);
+  border: 1px solid var(--ph-border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pp-fix-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pp-fix-title {
+  font-size: 13.2px;
+  font-weight: 700;
+  color: var(--ph-text);
+  line-height: 1.38;
+}
+
+.pp-fix-badge {
+  font-size: 11px;
+  font-weight: 750;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.pp-fix-badge.is-fixed {
+  background: var(--ph-emerald-soft);
+  color: var(--ph-emerald);
+}
+.pp-fix-badge.is-wip {
+  background: rgba(245, 158, 11, 0.16);
+  color: var(--ph-amber);
+}
+.pp-fix-badge.is-planned {
+  background: var(--ph-accent-soft);
+  color: var(--ph-accent);
+}
+
+.pp-fix-note {
+  font-size: 12px;
+  color: var(--ph-text-muted);
+  line-height: 1.48;
+}

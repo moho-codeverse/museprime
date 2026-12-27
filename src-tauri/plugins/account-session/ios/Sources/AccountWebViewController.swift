@@ -891,9 +891,11 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
     config.allowsInlineMediaPlayback = true
     config.mediaTypesRequiringUserActionForPlayback = []
     config.preferences.javaScriptCanOpenWindowsAutomatically = true
+    let isWhatsAppDesktop = spec.entryUrl.lowercased().contains("web.whatsapp.com")
+      || spec.entryUrl.lowercased().contains("whatsapp.com")
     if #available(iOS 14.0, *) {
       config.defaultWebpagePreferences.allowsContentJavaScript = true
-      if UIDevice.current.userInterfaceIdiom == .pad {
+      if UIDevice.current.userInterfaceIdiom == .pad || isWhatsAppDesktop {
         config.defaultWebpagePreferences.preferredContentMode = .desktop
       }
     } else {
@@ -922,7 +924,9 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
     wv.navigationDelegate = self
     wv.uiDelegate = self
     wv.allowsBackForwardNavigationGestures = true
-    wv.customUserAgent = Self.safariUserAgent
+    wv.customUserAgent = isWhatsAppDesktop
+      ? "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
+      : Self.safariUserAgent
     wv.translatesAutoresizingMaskIntoConstraints = false
     contentContainer.addSubview(wv)
     NSLayoutConstraint.activate([

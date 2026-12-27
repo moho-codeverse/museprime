@@ -76,6 +76,7 @@ class AccountWebActivity : AppCompatActivity() {
 
     private lateinit var headerTitleView: TextView
     private lateinit var backBtn: Button
+    private lateinit var desktopModeBtn: Button
     private lateinit var refreshBtn: Button
     private lateinit var closePopupBtn: Button
     private lateinit var mainWebContainer: FrameLayout
@@ -92,6 +93,7 @@ class AccountWebActivity : AppCompatActivity() {
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
 
     private var currentSpec: AndroidAccountSessionSpec? = null
+    private var currentDesktopMode: Boolean = false
     private var mainWebView: WebView? = null
     private var committedAuthority: String? = null
     private var popupWebView: WebView? = null
@@ -693,6 +695,28 @@ class AccountWebActivity : AppCompatActivity() {
             "csv", "tsv", "json", "txt", "md", "xml", "yaml", "yml",
             "doc", "docx", "xls", "xlsx", "ppt", "pptx", "apk",
         )
+
+        private const val DESKTOP_CHROME_UA =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
+        private const val DESKTOP_VIEWPORT_SCRIPT = """
+            (() => {
+              try {
+                let meta = document.querySelector('meta[name="viewport"]');
+                if (!meta) {
+                  meta = document.createElement('meta');
+                  meta.name = 'viewport';
+                  (document.head || document.documentElement).appendChild(meta);
+                }
+                meta.setAttribute('content', 'width=1280, initial-scale=0.35, maximum-scale=3.0, user-scalable=yes');
+              } catch (_) {}
+            })();
+        """
+
+        private fun isAutoDesktopUrl(url: String?): Boolean {
+            val low = url?.lowercase().orEmpty()
+            return low.contains("web.whatsapp.com") || low.contains("whatsapp.com")
+        }
 
         private fun sanitizeAndroidUserAgent(raw: String): String {
             return raw
@@ -1374,6 +1398,17 @@ class AccountWebActivity : AppCompatActivity() {
             )
         }
 
+        desktopModeBtn = Button(this).apply {
+            textSize = 12f
+            isAllCaps = false
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            minWidth = 0
+            minimumWidth = 0
+            setOnClickListener {
+                toggleDesktopMode()
+            }
+        }
+
         refreshBtn = Button(this).apply {
             textSize = 13f
             isAllCaps = false
@@ -1391,6 +1426,7 @@ class AccountWebActivity : AppCompatActivity() {
 
         topBar.addView(backBtn)
         topBar.addView(headerTitleView)
+        topBar.addView(desktopModeBtn)
         topBar.addView(refreshBtn)
 
         val contentFrame = FrameLayout(this).apply {
@@ -1619,9 +1655,11 @@ class AccountWebActivity : AppCompatActivity() {
         if (!spec.proxyUrl.isNullOrBlank()) RecentAccountPages.discardAll()
 
         currentSpec = spec
+        currentDesktopMode = resolveDesktopModeForSpec(spec)
         activeSessionGeneration.incrementAndGet()
         mainInputEnabled = false
         backBtn.text = AccountSessionLanguage.text("← 账号", "← Accounts")
+        updateDesktopModeButton()
         refreshBtn.text = AccountSessionLanguage.text("刷新", "Refresh")
         closePopupBtn.text = AccountSessionLanguage.text("关闭认证", "Close")
         downloadOpenBtn.text = AccountSessionLanguage.text("打开", "Open")
@@ -1740,6 +1778,9 @@ class AccountWebActivity : AppCompatActivity() {
                 override fun onPageFinished(view: WebView, url: String?) {
                     if (!ownsMainView(view, spec)) return
                     view.evaluateJavascript(BLOB_DOWNLOAD_INIT_SCRIPT, null)
+                    if (currentDesktopMode) {
+                        view.evaluateJavascript(DESKTOP_VIEWPORT_SCRIPT, null)
+                    }
                     snapshotLegacyVaultIfNeeded(spec, url)
                     spec.desktopBridgeScript?.takeIf { it.isNotBlank() }?.let { bridgeJs ->
                         view.evaluateJavascript(bridgeJs, null)
@@ -2408,6 +2449,65 @@ class AccountWebActivity : AppCompatActivity() {
         }
     }
 
+    private fun resolveDesktopModeForSpec(spec: AndroidAccountSessionSpec): Boolean {
+        val prefs = getSharedPreferences("museprime_desktop_mode", MODE_PRIVATE)
+        val key = "acc_${spec.uuid}"
+        return if (prefs.contains(key)) {
+            prefs.getBoolean(key, false)
+        } else {
+            isAutoDesktopUrl(spec.entryUrl)
+        }
+    }
+
+    private fun updateDesktopModeButton() {
+        if (!::desktopModeBtn.isInitialized) return
+        if (currentDesktopMode) {
+            desktopModeBtn.text = "🖥️ PC"
+            desktopModeBtn.setTextColor(Color.parseColor("#2563EB"))
+        } else {
+            desktopModeBtn.text = "📱 Mob"
+            desktopModeBtn.setTextColor(Color.parseColor("#475569"))
+        }
+    }
+
+    private fun applyDesktopModeToWebView(wv: WebView, enabled: Boolean) {
+        wv.settings.apply {
+            useWideViewPort = true
+            loadWithOverviewMode = true
+            setSupportZoom(true)
+            builtInZoomControls = enabled
+            displayZoomControls = false
+            if (enabled) {
+                userAgentString = DESKTOP_CHROME_UA
+            } else {
+                val baseUa = runCatching { WebSettings.getDefaultUserAgent(applicationContext) }
+                    .getOrElse { userAgentString }
+                userAgentString = sanitizeAndroidUserAgent(baseUa)
+            }
+        }
+    }
+
+    private fun toggleDesktopMode() {
+        val spec = currentSpec ?: return
+        currentDesktopMode = !currentDesktopMode
+        getSharedPreferences("museprime_desktop_mode", MODE_PRIVATE)
+            .edit()
+            .putBoolean("acc_${spec.uuid}", currentDesktopMode)
+            .apply()
+        updateDesktopModeButton()
+        val target = mainWebView ?: return
+        applyDesktopModeToWebView(target, currentDesktopMode)
+        popupWebView?.let { applyDesktopModeToWebView(it, currentDesktopMode) }
+        val curUrl = target.url.orEmpty()
+        if (currentDesktopMode && isAutoDesktopUrl(spec.entryUrl) && !curUrl.contains("web.whatsapp.com", ignoreCase = true)) {
+            target.loadUrl(spec.entryUrl)
+        } else if (curUrl.isBlank()) {
+            target.loadUrl(spec.entryUrl)
+        } else {
+            target.reload()
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     private fun configureAccountWebView(
         wv: WebView,
@@ -2438,11 +2538,8 @@ class AccountWebActivity : AppCompatActivity() {
                 useWideViewPort = true
                 loadWithOverviewMode = true
                 mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-                val cleanUa = sanitizeAndroidUserAgent(userAgentString)
-                if (cleanUa != userAgentString) {
-                    userAgentString = cleanUa
-                }
             }
+            applyDesktopModeToWebView(wv, currentDesktopMode)
             if (!isPopup && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
                 runCatching {
                     WebViewCompat.addDocumentStartJavaScript(

@@ -82,6 +82,8 @@ jobs:
         run: node scripts/fetch-sing-box.mjs --targets x86_64-pc-windows-msvc
 
       - name: Build MusePrime (Tauri, MSI installer)
+        env:
+          MUSEPRIME_REPORT_WEBHOOK_URL: ${{ secrets.MUSEPRIME_REPORT_WEBHOOK_URL }}
         run: npm run tauri -- build --target x86_64-pc-windows-msvc --bundles msi --config src-tauri/tauri.desktop.conf.json --ci
 
       - name: Collect Windows packages (MSI + Portable ZIP)
@@ -228,6 +230,7 @@ jobs:
       - name: Build universal signed APK (ARM64 + ARMv7a)
         env:
           SINGBOX_ANDROID_ABIS: arm64-v8a,armeabi-v7a
+          MUSEPRIME_REPORT_WEBHOOK_URL: ${{ secrets.MUSEPRIME_REPORT_WEBHOOK_URL }}
         run: npm run tauri -- android build --apk --target aarch64 --target armv7 --ci
 
       - name: Collect & verify signed universal APK

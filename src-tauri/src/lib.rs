@@ -4,6 +4,7 @@ mod byok;
 mod desktop_tools;
 mod doc_extract;
 mod extensions;
+mod feedback;
 mod group_orchestrator;
 mod group_transport;
 #[cfg(desktop)]
@@ -79,6 +80,18 @@ async fn byok_chat_completion(
   req: byok::ByokChatRequest,
 ) -> Result<byok::ByokChatResponse, String> {
   byok::run_byok_chat_completion(req).await
+}
+
+#[tauri::command]
+async fn submit_community_report(
+  req: feedback::CommunityReportRequest,
+) -> Result<feedback::CommunityReportResponse, String> {
+  feedback::run_submit_community_report(req).await
+}
+
+#[tauri::command]
+async fn fetch_live_fix_status() -> Result<feedback::LiveFixStatusResponse, String> {
+  feedback::run_fetch_live_fix_status().await
 }
 
 #[tauri::command]
@@ -4032,6 +4045,8 @@ pub fn run() {
       export_diagnostic_bundle,
       submit_diagnostic_report,
       byok_chat_completion,
+      submit_community_report,
+      fetch_live_fix_status,
     ])
     .build(tauri::generate_context!())
     .expect("error while building tauri application")
