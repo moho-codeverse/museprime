@@ -28,7 +28,7 @@ jobs:
     name: macOS Universal (Apple Silicon + Intel DMG)
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ${{ inputs.runner || 'macos-26-intel' }}
-    timeout-minutes: 50
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -88,6 +88,8 @@ jobs:
       - name: Build MusePrime macOS Universal (.app + .dmg)
         env:
           CI: "true"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+          CARGO_PROFILE_RELEASE_LTO: "false"
         run: |
           set -euo pipefail
           npm run tauri -- build --target universal-apple-darwin --bundles app --config src-tauri/tauri.desktop.conf.json --ci
