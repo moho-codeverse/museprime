@@ -1831,7 +1831,7 @@ class AccountWebActivity : AppCompatActivity() {
         currentDesktopMode = resolveDesktopModeForSpec(spec)
         activeSessionGeneration.incrementAndGet()
         mainInputEnabled = false
-        backBtn.text = AccountSessionLanguage.text("← 账号", "← Accounts")
+        backBtn.text = AccountSessionLanguage.text("⇄ 切换账号", "⇄ Switch")
         updateDesktopModeButton()
         refreshBtn.text = AccountSessionLanguage.text("刷新", "Refresh")
         closePopupBtn.text = AccountSessionLanguage.text("关闭认证", "Close")

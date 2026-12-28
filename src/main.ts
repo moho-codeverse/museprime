@@ -74,6 +74,7 @@ import {
   renderPrivacyLockOverlay,
   renderPrivacyPinModal,
   renderProviderBrandBadge,
+  setBroadcastPromptDraft,
   type PrimeSitePreset,
 } from "./prime_hub";
 import {
@@ -4540,12 +4541,6 @@ function renderDesktopLeftRail(state: ManagerSnapshot): string {
                </button>`
             : ""
         }
-        <button id="community-btn" class="wx-rail-util-btn" title="${tHtml("Community")}" type="button">
-          ${ICON_COMMUNITY}
-        </button>
-        <button id="sponsor-btn" class="wx-rail-util-btn" title="${tHtml("Token 赞助 · 支持项目持续维护")}" type="button">
-          ${ICON_SPONSOR}
-        </button>
         <button id="settings-btn" class="wx-rail-util-btn ${state.globalShortcutError || updateState.result?.hasUpdate ? "has-warn" : ""}" title="${state.globalShortcutError ? escapeHtml(state.globalShortcutError) : t("设置与外观")}" type="button">
           ${ICON_SETTINGS}
           ${state.globalShortcutError || updateState.result?.hasUpdate ? `<span class="warn-dot" aria-hidden="true"></span>` : ""}
@@ -11752,8 +11747,6 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
     const quickCmds: Array<{ label: string; tag: string; action: string }> = [
       { label: t("打开外观与毛玻璃设置"), tag: t("设置"), action: "open-appearance" },
       { label: t("切换浅色 / 深色主题"), tag: t("主题"), action: "cycle-theme" },
-      { label: t("加入 AI 交流群"), tag: t("社区"), action: "open-community" },
-      { label: t("Token 赞助支持"), tag: t("赞赏"), action: "open-sponsor" },
     ];
     for (const qc of quickCmds) {
       if (!q || qc.label.toLowerCase().includes(q)) {
@@ -12900,6 +12893,23 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
             </span>
             <span class="me-cell-arrow">›</span>
           </button>
+          <button class="me-cell" data-ph-action="open-vault" type="button">
+            <span class="me-cell-icon" style="font-size:17px;">✨</span>
+            <span class="me-cell-main">
+              <span class="me-cell-label">Live Prompt &amp; Skill Vault</span>
+              <span class="me-cell-sub">Viral Cartoon prompts &amp; AI skills auto-updated live</span>
+            </span>
+            <span class="me-cell-val">Live</span>
+            <span class="me-cell-arrow">›</span>
+          </button>
+          <button class="me-cell" data-ph-action="open-backup" type="button">
+            <span class="me-cell-icon" style="font-size:17px;">💾</span>
+            <span class="me-cell-main">
+              <span class="me-cell-label">1-Tap Backup &amp; Restore</span>
+              <span class="me-cell-sub">Save or restore all accounts &amp; sessions encrypted locally</span>
+            </span>
+            <span class="me-cell-arrow">›</span>
+          </button>
           <button id="open-dashboard-btn" class="me-cell" type="button">
             <span class="me-cell-icon">${ICON_DASHBOARD}</span>
             <span class="me-cell-main">
@@ -13026,22 +13036,6 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
               <span class="me-cell-label">${tHtml("检查更新")}</span>
             </span>
             ${hasUpdate ? `<span class="me-update-badge">v${escapeHtml(updateState.result!.latestVersion)}</span>` : ""}
-            <span class="me-cell-arrow">›</span>
-          </button>
-          <button id="community-btn" class="me-cell" type="button">
-            <span class="me-cell-icon">${ICON_COMMUNITY}</span>
-            <span class="me-cell-main">
-              <span class="me-cell-label">${tHtml("AI 交流群")}</span>
-              <span class="me-cell-sub">${tHtml("Community")}</span>
-            </span>
-            <span class="me-cell-arrow">›</span>
-          </button>
-          <button id="sponsor-btn" class="me-cell" type="button">
-            <span class="me-cell-icon">${ICON_SPONSOR}</span>
-            <span class="me-cell-main">
-              <span class="me-cell-label">${tHtml("Token 赞助")}</span>
-              <span class="me-cell-sub">${tHtml("Sponsor")}</span>
-            </span>
             <span class="me-cell-arrow">›</span>
           </button>
         </div>
@@ -17308,6 +17302,16 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       syncDesktopOverlayActive();
       rerenderPreservingScroll();
     },
+    openVaultModal: () => {
+      openPrimeProModal("vault");
+      syncDesktopOverlayActive();
+      rerenderPreservingScroll();
+    },
+    openBackupModal: () => {
+      openPrimeProModal("backup");
+      syncDesktopOverlayActive();
+      rerenderPreservingScroll();
+    },
     deleteAccount: async (pid: string, uuid: string) => {
       const acc = state.accounts.find((a) => a.providerId === pid && a.uuid === uuid);
       if (acc) {
@@ -17338,6 +17342,26 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         pinned: false,
         sourceLabel: "MusePrime API Studio",
       });
+    },
+    savePromptTemplate: async (title: string, shortcut: string, content: string) => {
+      await callCommand("save_prompt_template", {
+        id: null,
+        shortcut,
+        title,
+        content,
+      });
+    },
+    usePromptInBroadcast: (prompt: string) => {
+      setBroadcastPromptDraft(prompt);
+      if (isMobilePlatform(state.platform)) {
+        mobileTab = "broadcast";
+      } else {
+        changeDesktopTab("broadcast");
+      }
+      rerenderPreservingScroll();
+    },
+    refreshState: async () => {
+      await callCommand("get_manager_state");
     },
     openPrivacyLock: () => {
       openPrivacyLockModal();

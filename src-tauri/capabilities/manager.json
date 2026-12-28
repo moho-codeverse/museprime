@@ -170,6 +170,7 @@
     "allow-stop-group-relay",
     "allow-byok-chat-completion",
     "allow-submit-community-report",
-    "allow-fetch-live-fix-status"
+    "allow-fetch-live-fix-status",
+    "allow-fetch-live-prompt-vault"
   ]
 }

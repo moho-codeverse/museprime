@@ -179,3 +179,62 @@ pub async fn run_fetch_live_fix_status() -> Result<LiveFixStatusResponse, String
     items: parsed.items,
   })
 }
+
+const PROMPT_VAULT_URLS: &[&str] = &[
+  "https://shihabx01.github.io/museprime/prompts.json",
+  "https://raw.githubusercontent.com/shihabx01/museprime/main/docs/prompts.json",
+];
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LivePromptVaultItem {
+  pub id: String,
+  pub title: String,
+  pub category: String,
+  pub badge: Option<String>,
+  pub description: String,
+  pub prompt: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LivePromptVaultResponse {
+  pub updated_at: String,
+  pub announcement: Option<String>,
+  pub items: Vec<LivePromptVaultItem>,
+}
+
+pub async fn run_fetch_live_prompt_vault() -> Result<LivePromptVaultResponse, String> {
+  let client = crate::platform::new_reqwest_client_builder()
+    .user_agent("MusePrime-PromptVault/1.0")
+    .connect_timeout(std::time::Duration::from_secs(10))
+    .timeout(std::time::Duration::from_secs(15))
+    .build()
+    .map_err(|e| format!("Failed to initialize HTTP client: {e}"))?;
+
+  let mut last_err = String::from("Could not reach live Prompt Vault");
+  for url in PROMPT_VAULT_URLS {
+    match client
+      .get(*url)
+      .header("Cache-Control", "no-cache")
+      .send()
+      .await
+    {
+      Ok(resp) if resp.status().is_success() => {
+        if let Ok(body) = resp.text().await {
+          if let Ok(parsed) = serde_json::from_str::<LivePromptVaultResponse>(&body) {
+            return Ok(parsed);
+          }
+          last_err = "Invalid Prompt Vault JSON".to_string();
+        }
+      }
+      Ok(resp) => {
+        last_err = format!("Prompt Vault HTTP {}", resp.status().as_u16());
+      }
+      Err(e) => {
+        last_err = format!("Could not load Prompt Vault: {e}");
+      }
+    }
+  }
+  Err(last_err)
+}

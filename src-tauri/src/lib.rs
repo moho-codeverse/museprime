@@ -95,6 +95,11 @@ async fn fetch_live_fix_status() -> Result<feedback::LiveFixStatusResponse, Stri
 }
 
 #[tauri::command]
+async fn fetch_live_prompt_vault() -> Result<feedback::LivePromptVaultResponse, String> {
+  feedback::run_fetch_live_prompt_vault().await
+}
+
+#[tauri::command]
 async fn select_provider(
   app: AppHandle,
   mgr: State<'_, Arc<SessionManager>>,
@@ -4047,6 +4052,7 @@ pub fn run() {
       byok_chat_completion,
       submit_community_report,
       fetch_live_fix_status,
+      fetch_live_prompt_vault,
     ])
     .build(tauri::generate_context!())
     .expect("error while building tauri application")

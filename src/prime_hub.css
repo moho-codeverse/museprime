@@ -2280,6 +2280,14 @@ html[data-theme="dark"] .ph-brand-telegram,
   gap: 10px;
 }
 
+.pp-vault-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
 .pp-fix-title {
   font-size: 13.2px;
   font-weight: 700;

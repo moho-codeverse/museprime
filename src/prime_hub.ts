@@ -173,6 +173,8 @@ export interface PrimeHubCallbacks {
   openGuideModal?: () => void;
   openSecurityModal?: () => void;
   openBugModal?: () => void;
+  openVaultModal?: () => void;
+  openBackupModal?: () => void;
 }
 
 // Persistent state
@@ -183,6 +185,9 @@ let quickAddPickerOpen = false;
 
 // Broadcast state
 let broadcastPrompt = "";
+export function setBroadcastPromptDraft(text: string): void {
+  broadcastPrompt = text;
+}
 const broadcastSelectedKeys = new Set<string>();
 let broadcastRunning = false;
 let broadcastResults: BroadcastTargetResult[] = [];
@@ -413,7 +418,6 @@ export const ICON_PH_COMPARE = `<svg width="20" height="20" viewBox="0 0 24 24" 
 export const ICON_PH_LOCK = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>`;
 const ICON_PH_PLUS = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
 const ICON_PH_SPARK = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`;
-const ICON_PH_THEME = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`;
 const ICON_PH_COPY = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
 const ICON_PH_EXTERNAL = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`;
 export const ICON_PH_API = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>`;
@@ -651,41 +655,29 @@ export function renderPrimeHomeView(
             <button class="ph-link-btn" data-ph-action="goto-accounts" type="button">Manage all →</button>
           </div>
           <div class="ph-actions-grid">
+            <button class="ph-action-tile" data-ph-action="open-vault" type="button">
+              <span class="ph-action-icon ph-ic-emerald">${ICON_PH_SPARK}</span>
+              <span class="ph-action-label">Prompt Vault</span>
+            </button>
             <button class="ph-action-tile" data-ph-action="open-byok" type="button">
               <span class="ph-action-icon ph-ic-violet">${ICON_PH_API}</span>
               <span class="ph-action-label">API Studio</span>
             </button>
-            <button class="ph-action-tile" data-ph-action="goto-accounts" type="button">
-              <span class="ph-action-icon ph-ic-blue">${ICON_PH_ACCOUNTS}</span>
-              <span class="ph-action-label">Accounts</span>
-            </button>
-            <button class="ph-action-tile" data-ph-action="prompts" type="button">
-              <span class="ph-action-icon ph-ic-emerald">${ICON_PH_SPARK}</span>
-              <span class="ph-action-label">Prompts</span>
-            </button>
-            <button class="ph-action-tile" data-ph-action="goto-broadcast" type="button">
-              <span class="ph-action-icon ph-ic-cyan">${ICON_PH_BROADCAST}</span>
-              <span class="ph-action-label">Broadcast</span>
-            </button>
-            <button class="ph-action-tile" data-ph-action="goto-compare" type="button">
-              <span class="ph-action-icon ph-ic-amber">${ICON_PH_COMPARE}</span>
-              <span class="ph-action-label">Compare</span>
-            </button>
-            <button class="ph-action-tile" data-ph-action="theme" type="button">
-              <span class="ph-action-icon ph-ic-slate">${ICON_PH_THEME}</span>
-              <span class="ph-action-label">Themes</span>
-            </button>
-            <button class="ph-action-tile" data-ph-action="open-guide" type="button">
-              <span class="ph-action-icon ph-ic-teal">${ICON_PH_GUIDE}</span>
-              <span class="ph-action-label">Guide &amp; FAQ</span>
+            <button class="ph-action-tile" data-ph-action="open-backup" type="button">
+              <span class="ph-action-icon ph-ic-blue">${ICON_PH_SHIELD}</span>
+              <span class="ph-action-label">Backup</span>
             </button>
             <button class="ph-action-tile" data-ph-action="open-security" type="button">
-              <span class="ph-action-icon ph-ic-emerald">${ICON_PH_SHIELD}</span>
+              <span class="ph-action-icon ph-ic-teal">${ICON_PH_LOCK}</span>
               <span class="ph-action-label">Security</span>
+            </button>
+            <button class="ph-action-tile" data-ph-action="open-guide" type="button">
+              <span class="ph-action-icon ph-ic-amber">${ICON_PH_GUIDE}</span>
+              <span class="ph-action-label">Guide</span>
             </button>
             <button class="ph-action-tile" data-ph-action="open-bug" type="button">
               <span class="ph-action-icon ph-ic-rose">${ICON_PH_BUG}</span>
-              <span class="ph-action-label">Report Bug</span>
+              <span class="ph-action-label">Report &amp; Fix</span>
             </button>
           </div>
         </section>
@@ -1306,6 +1298,10 @@ export function bindPrimeHubEvents(state: ManagerSnapshot, cb: PrimeHubCallbacks
         cb.openSecurityModal?.();
       } else if (action === "open-bug") {
         cb.openBugModal?.();
+      } else if (action === "open-vault") {
+        cb.openVaultModal?.();
+      } else if (action === "open-backup") {
+        cb.openBackupModal?.();
       } else if (action === "lock") {
         lockWorkspaceNow();
         cb.onLockStateChange();

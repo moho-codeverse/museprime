@@ -163,6 +163,7 @@ const APP_COMMANDS: &[&str] = &[
   "byok_chat_completion",
   "submit_community_report",
   "fetch_live_fix_status",
+  "fetch_live_prompt_vault",
 ];
 
 fn inject_local_build_env() {

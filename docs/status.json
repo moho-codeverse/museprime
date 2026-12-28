@@ -1,7 +1,31 @@
 {
-  "updatedAt": "2026-12-28",
+  "updatedAt": "2026-12-29",
   "latestVersion": "v0.9.17",
   "items": [
+    {
+      "id": "live-prompt-skill-vault",
+      "title": "Live Push Prompt & Skill Vault (Cartoon, Reels & AI Skills)",
+      "status": "fixed",
+      "version": "v0.9.18",
+      "note": "New viral Cartoon prompts, Reels scripts & AI skills push live directly inside MusePrime without needing app updates. Copy, Broadcast, or Save offline in 1 tap.",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "whatsapp-mobile-fit-and-delete",
+      "title": "WhatsApp Web Mobile-Fit Mode & 1-Tap Account Delete",
+      "status": "fixed",
+      "version": "v0.9.18",
+      "note": "WhatsApp Web now fits mobile screens cleanly like Telegram Web without redirecting to Download App, plus 1-tap Delete button on every Home account card.",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "bug-report-ui-and-backup",
+      "title": "Fixed Mobile Bug Report Send Button + 1-Tap Encrypted Backup & Cleaner UI",
+      "status": "fixed",
+      "version": "v0.9.18",
+      "note": "Fixed bottom nav bar overlapping the Bug Report Send button on Android, added 1-tap encrypted Workspace Backup/Restore, and removed clutter.",
+      "date": "2026-12-29"
+    },
     {
       "id": "fedora-wayland-appimage",
       "title": "Linux / Fedora Wayland AppImage Blank Gray Screen After Adding Account",
