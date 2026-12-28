@@ -1426,6 +1426,30 @@ html[data-theme="dark"] .ph-ic-teal,
   transform: scale(0.92);
 }
 
+/* 1-Click Delete Account icon on account card */
+.ph-delete-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  border: 1px solid var(--ph-border);
+  background: var(--ph-surface-2);
+  color: var(--ph-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.ph-delete-btn:hover {
+  background: rgba(239, 68, 68, 0.14);
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.45);
+}
+.ph-delete-btn:active {
+  transform: scale(0.92);
+}
+
 /* Inline VPN & Proxy Quick Guide inside Add/Edit Account modal */
 .ph-proxy-guide {
   margin: 8px 0 12px;

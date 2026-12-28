@@ -713,6 +713,179 @@ class AccountWebActivity : AppCompatActivity() {
             })();
         """
 
+        private const val WHATSAPP_MOBILE_FIT_SCRIPT = """
+            (() => {
+              try {
+                if (!(location.hostname || '').toLowerCase().includes('whatsapp.com')) return;
+                let meta = document.querySelector('meta[name="viewport"]');
+                if (!meta) {
+                  meta = document.createElement('meta');
+                  meta.name = 'viewport';
+                  (document.head || document.documentElement).appendChild(meta);
+                }
+                meta.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
+                document.documentElement.classList.add('mp-wa-mob');
+
+                if (!document.getElementById('__mp_wa_mobile_css__')) {
+                  const st = document.createElement('style');
+                  st.id = '__mp_wa_mobile_css__';
+                  st.textContent = `
+                    html.mp-wa-mob, html.mp-wa-mob body, html.mp-wa-mob #app,
+                    html.mp-wa-mob .app-wrapper-web, html.mp-wa-mob .two, html.mp-wa-mob .three {
+                      min-width: 0 !important;
+                      width: 100vw !important;
+                      max-width: 100vw !important;
+                      overflow-x: hidden !important;
+                    }
+                    html.mp-wa-mob #app > div, html.mp-wa-mob #app > div > div {
+                      min-width: 0 !important;
+                      max-width: 100vw !important;
+                    }
+                    html.mp-wa-mob .landing-wrapper, html.mp-wa-mob .landing-window,
+                    html.mp-wa-mob .landing-main, html.mp-wa-mob .landing-header {
+                      min-width: 0 !important;
+                      width: 100% !important;
+                      max-width: 100vw !important;
+                      padding-left: 12px !important;
+                      padding-right: 12px !important;
+                      box-sizing: border-box !important;
+                    }
+                    html.mp-wa-mob .landing-main > div {
+                      flex-direction: column !important;
+                      align-items: center !important;
+                      gap: 16px !important;
+                    }
+                    html.mp-wa-mob canvas {
+                      max-width: 82vw !important;
+                      height: auto !important;
+                    }
+                    html.mp-wa-mob:not(.mp-wa-chat-open) #main,
+                    html.mp-wa-mob:not(.mp-wa-chat-open) [data-mp-wa-role="main-col"] {
+                      display: none !important;
+                    }
+                    html.mp-wa-mob:not(.mp-wa-chat-open) #side,
+                    html.mp-wa-mob:not(.mp-wa-chat-open) [data-mp-wa-role="side-col"] {
+                      display: flex !important;
+                      width: 100vw !important;
+                      max-width: 100vw !important;
+                      min-width: 0 !important;
+                      flex: 1 1 100% !important;
+                    }
+                    html.mp-wa-mob.mp-wa-chat-open #side,
+                    html.mp-wa-mob.mp-wa-chat-open [data-mp-wa-role="side-col"],
+                    html.mp-wa-mob.mp-wa-chat-open [data-mp-wa-role="rail-col"] {
+                      display: none !important;
+                    }
+                    html.mp-wa-mob.mp-wa-chat-open #main,
+                    html.mp-wa-mob.mp-wa-chat-open [data-mp-wa-role="main-col"] {
+                      display: flex !important;
+                      width: 100vw !important;
+                      max-width: 100vw !important;
+                      min-width: 0 !important;
+                      flex: 1 1 100% !important;
+                    }
+                    html.mp-wa-mob.mp-wa-chat-open #main header {
+                      padding-left: 88px !important;
+                    }
+                    #__mp_wa_back_btn__ {
+                      display: none;
+                      position: fixed;
+                      top: 9px;
+                      left: 8px;
+                      z-index: 2147483647;
+                      background: #00a884;
+                      color: #ffffff;
+                      border: none;
+                      border-radius: 999px;
+                      padding: 6px 12px;
+                      font-size: 13px;
+                      font-weight: 700;
+                      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+                      cursor: pointer;
+                    }
+                    html.mp-wa-mob.mp-wa-chat-open #__mp_wa_back_btn__ {
+                      display: inline-flex;
+                      align-items: center;
+                      gap: 4px;
+                    }
+                  `;
+                  (document.head || document.documentElement).appendChild(st);
+                }
+
+                const tagPanes = () => {
+                  const side = document.getElementById('side');
+                  if (!side) return;
+                  let col = side;
+                  while (col && col.parentElement && col.parentElement.children.length < 2) {
+                    col = col.parentElement;
+                  }
+                  const container = col ? col.parentElement : null;
+                  if (!container) return;
+                  const kids = Array.from(container.children);
+                  for (const k of kids) {
+                    if (k === col || k.contains(side)) {
+                      k.setAttribute('data-mp-wa-role', 'side-col');
+                    } else if (k.querySelector('#main') || k === kids[kids.length - 1]) {
+                      k.setAttribute('data-mp-wa-role', 'main-col');
+                    } else if (k.getBoundingClientRect().width <= 90) {
+                      k.setAttribute('data-mp-wa-role', 'rail-col');
+                    }
+                  }
+                };
+
+                if (!document.getElementById('__mp_wa_back_btn__')) {
+                  const btn = document.createElement('button');
+                  btn.id = '__mp_wa_back_btn__';
+                  btn.type = 'button';
+                  btn.textContent = '← Chats';
+                  btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    document.documentElement.classList.remove('mp-wa-chat-open');
+                  });
+                  (document.body || document.documentElement).appendChild(btn);
+                }
+
+                if (!window.__mpWaMobBound) {
+                  window.__mpWaMobBound = true;
+                  document.addEventListener('click', (ev) => {
+                    if (!document.documentElement.classList.contains('mp-wa-mob')) return;
+                    const t = ev.target;
+                    if (t && t.closest && (t.closest('#pane-side') || t.closest('[role="listitem"]') || t.closest('[role="row"]'))) {
+                      if (t.closest('#side')) {
+                        setTimeout(() => {
+                          tagPanes();
+                          if (document.getElementById('main')) {
+                            document.documentElement.classList.add('mp-wa-chat-open');
+                          }
+                        }, 120);
+                      }
+                    }
+                  }, true);
+                  const mo = new MutationObserver(() => {
+                    if (!document.documentElement.classList.contains('mp-wa-mob')) return;
+                    tagPanes();
+                  });
+                  mo.observe(document.documentElement, { childList: true, subtree: true });
+                }
+
+                tagPanes();
+              } catch (_) {}
+            })();
+        """
+
+        private const val WHATSAPP_MOBILE_FIT_OFF_SCRIPT = """
+            (() => {
+              try {
+                document.documentElement.classList.remove('mp-wa-mob', 'mp-wa-chat-open');
+                const st = document.getElementById('__mp_wa_mobile_css__');
+                if (st) st.remove();
+                const btn = document.getElementById('__mp_wa_back_btn__');
+                if (btn) btn.remove();
+              } catch (_) {}
+            })();
+        """
+
         private fun isAutoDesktopUrl(url: String?): Boolean {
             val low = url?.lowercase().orEmpty()
             return low.contains("web.whatsapp.com") || low.contains("whatsapp.com")
@@ -1778,7 +1951,15 @@ class AccountWebActivity : AppCompatActivity() {
                 override fun onPageFinished(view: WebView, url: String?) {
                     if (!ownsMainView(view, spec)) return
                     view.evaluateJavascript(BLOB_DOWNLOAD_INIT_SCRIPT, null)
-                    if (currentDesktopMode) {
+                    val isWa = isAutoDesktopUrl(spec.entryUrl) || isAutoDesktopUrl(url)
+                    if (isWa) {
+                        if (currentDesktopMode) {
+                            view.evaluateJavascript(WHATSAPP_MOBILE_FIT_OFF_SCRIPT, null)
+                            view.evaluateJavascript(DESKTOP_VIEWPORT_SCRIPT, null)
+                        } else {
+                            view.evaluateJavascript(WHATSAPP_MOBILE_FIT_SCRIPT, null)
+                        }
+                    } else if (currentDesktopMode) {
                         view.evaluateJavascript(DESKTOP_VIEWPORT_SCRIPT, null)
                     }
                     snapshotLegacyVaultIfNeeded(spec, url)
@@ -2455,29 +2636,33 @@ class AccountWebActivity : AppCompatActivity() {
         return if (prefs.contains(key)) {
             prefs.getBoolean(key, false)
         } else {
-            isAutoDesktopUrl(spec.entryUrl)
+            // WhatsApp Web defaults to Mobile-Fit (Desktop UA + mobile screen layout); 1 tap switches to full PC split-pane
+            false
         }
     }
 
     private fun updateDesktopModeButton() {
         if (!::desktopModeBtn.isInitialized) return
+        val isWa = isAutoDesktopUrl(currentSpec?.entryUrl)
         if (currentDesktopMode) {
             desktopModeBtn.text = "🖥️ PC"
             desktopModeBtn.setTextColor(Color.parseColor("#2563EB"))
         } else {
-            desktopModeBtn.text = "📱 Mob"
-            desktopModeBtn.setTextColor(Color.parseColor("#475569"))
+            desktopModeBtn.text = if (isWa) "📱 Fit" else "📱 Mob"
+            desktopModeBtn.setTextColor(Color.parseColor(if (isWa) "#059669" else "#475569"))
         }
     }
 
     private fun applyDesktopModeToWebView(wv: WebView, enabled: Boolean) {
+        val isWa = isAutoDesktopUrl(currentSpec?.entryUrl) || isAutoDesktopUrl(wv.url)
         wv.settings.apply {
             useWideViewPort = true
-            loadWithOverviewMode = true
+            loadWithOverviewMode = if (isWa) enabled else true
             setSupportZoom(true)
             builtInZoomControls = enabled
             displayZoomControls = false
-            if (enabled) {
+            // WhatsApp Web MUST always keep Desktop Chrome UA — sending a Mobile UA triggers the "Download WhatsApp App" redirect
+            if (enabled || isWa) {
                 userAgentString = DESKTOP_CHROME_UA
             } else {
                 val baseUa = runCatching { WebSettings.getDefaultUserAgent(applicationContext) }
@@ -2499,9 +2684,21 @@ class AccountWebActivity : AppCompatActivity() {
         applyDesktopModeToWebView(target, currentDesktopMode)
         popupWebView?.let { applyDesktopModeToWebView(it, currentDesktopMode) }
         val curUrl = target.url.orEmpty()
-        if (currentDesktopMode && isAutoDesktopUrl(spec.entryUrl) && !curUrl.contains("web.whatsapp.com", ignoreCase = true)) {
-            target.loadUrl(spec.entryUrl)
-        } else if (curUrl.isBlank()) {
+        val isWa = isAutoDesktopUrl(spec.entryUrl) || isAutoDesktopUrl(curUrl)
+        if (isWa) {
+            // If an older session got redirected to www.whatsapp.com (Download App page), recover cleanly to web.whatsapp.com
+            if (!curUrl.contains("web.whatsapp.com", ignoreCase = true)) {
+                runCatching { target.clearCache(true) }
+                target.loadUrl("https://web.whatsapp.com/")
+            } else if (currentDesktopMode) {
+                target.evaluateJavascript(WHATSAPP_MOBILE_FIT_OFF_SCRIPT, null)
+                target.evaluateJavascript(DESKTOP_VIEWPORT_SCRIPT, null)
+            } else {
+                target.evaluateJavascript(WHATSAPP_MOBILE_FIT_SCRIPT, null)
+            }
+            return
+        }
+        if (curUrl.isBlank()) {
             target.loadUrl(spec.entryUrl)
         } else {
             target.reload()

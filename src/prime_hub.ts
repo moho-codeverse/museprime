@@ -168,6 +168,7 @@ export interface PrimeHubCallbacks {
   saveNote: (title: string, content: string) => Promise<void> | void;
   onLockStateChange: () => void;
   reloginAccount?: (providerId: string, uuid: string) => Promise<void> | void;
+  deleteAccount?: (providerId: string, uuid: string) => Promise<void> | void;
   openByokStudio?: () => void;
   openGuideModal?: () => void;
   openSecurityModal?: () => void;
@@ -420,6 +421,7 @@ const ICON_PH_GUIDE = `<svg width="18" height="18" viewBox="0 0 24 24" fill="non
 const ICON_PH_SHIELD = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
 const ICON_PH_BUG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/></svg>`;
 const ICON_PH_RELOAD = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>`;
+const ICON_PH_TRASH = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
 
 // ---------------------------------------------------------------------------
 // Shared Category Filter Bar (usable in Accounts tab too)
@@ -513,6 +515,7 @@ function renderHubAccountCard(
         </div>
       </div>
       <button class="ph-relogin-btn" data-ph-relogin-provider="${escapeHtml(acc.providerId)}" data-ph-relogin-uuid="${escapeHtml(acc.uuid)}" title="Reload / Re-login session" aria-label="Reload or re-login session" type="button">${ICON_PH_RELOAD}</button>
+      <button class="ph-delete-btn" data-ph-delete-provider="${escapeHtml(acc.providerId)}" data-ph-delete-uuid="${escapeHtml(acc.uuid)}" title="Delete account" aria-label="Delete account" type="button">${ICON_PH_TRASH}</button>
       <span class="ph-account-chevron" aria-hidden="true">›</span>
     </div>
   `;
@@ -1239,6 +1242,17 @@ export function bindPrimeHubEvents(state: ManagerSnapshot, cb: PrimeHubCallbacks
       } else {
         void cb.openAccount(pid, uuid);
       }
+    });
+  });
+
+  // 1-click Delete account on account card
+  document.querySelectorAll<HTMLElement>("[data-ph-delete-provider]").forEach((btn) => {
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const pid = btn.dataset.phDeleteProvider;
+      const uuid = btn.dataset.phDeleteUuid;
+      if (!pid || !uuid) return;
+      void cb.deleteAccount?.(pid, uuid);
     });
   });
 

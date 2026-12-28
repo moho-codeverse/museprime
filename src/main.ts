@@ -17308,6 +17308,12 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       syncDesktopOverlayActive();
       rerenderPreservingScroll();
     },
+    deleteAccount: async (pid: string, uuid: string) => {
+      const acc = state.accounts.find((a) => a.providerId === pid && a.uuid === uuid);
+      if (acc) {
+        await setModal({ kind: "remove", account: acc });
+      }
+    },
   });
 
   bindPrimeProEvents(state, {
