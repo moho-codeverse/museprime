@@ -73,14 +73,34 @@ pub async fn run_submit_community_report(
     .build()
     .map_err(|e| format!("Failed to initialize HTTP client: {e}"))?;
 
+  let app_ver = if req.app_version.trim().is_empty() {
+    env!("CARGO_PKG_VERSION")
+  } else {
+    req.app_version.trim()
+  };
+  let contact_clean = req.contact.as_deref().map(str::trim).unwrap_or("");
+  let kind_label = if req.kind.trim() == "feature" {
+    "✨ Feature Idea"
+  } else {
+    "🐞 Bug Report"
+  };
+  let formatted_text = format!(
+    "{kind_label}\n━━━━━━━━━━━━━━\n📌 {title}\n\n📝 {details}\n\n👤 Contact: {}\n📱 Platform: {} · v{app_ver}\n━━━━━━━━━━━━━━\n{}",
+    if contact_clean.is_empty() { "Anonymous" } else { contact_clean },
+    req.platform.trim(),
+    req.diagnostics.trim()
+  );
+
   let payload = serde_json::json!({
     "kind": req.kind.trim(),
     "title": title,
     "details": details,
-    "contact": req.contact.as_deref().map(str::trim).unwrap_or(""),
+    "contact": contact_clean,
     "diagnostics": req.diagnostics.trim(),
-    "appVersion": req.app_version.trim(),
+    "appVersion": app_ver,
     "platform": req.platform.trim(),
+    "text": formatted_text,
+    "message": formatted_text,
     "source": "museprime-in-app"
   });
 
@@ -93,10 +113,21 @@ pub async fn run_submit_community_report(
     .map_err(|e| format!("Could not reach report server: {e}"))?;
 
   let status = resp.status();
+  let body = resp.text().await.unwrap_or_default();
   if !status.is_success() {
-    let body = resp.text().await.unwrap_or_default();
     let snippet: String = body.chars().take(160).collect();
     return Err(format!("Report server returned HTTP {}: {}", status.as_u16(), snippet));
+  }
+
+  // Detect Apps Script JSON error payloads (e.g. {"ok": false, "error": "..."}) even when HTTP is 200
+  if let Ok(val) = serde_json::from_str::<serde_json::Value>(&body) {
+    if val.get("ok").and_then(|v| v.as_bool()) == Some(false) {
+      let err_msg = val
+        .get("error")
+        .and_then(|v| v.as_str())
+        .unwrap_or("Relay returned ok=false");
+      return Err(format!("Report relay failed: {err_msg}"));
+    }
   }
 
   Ok(CommunityReportResponse {

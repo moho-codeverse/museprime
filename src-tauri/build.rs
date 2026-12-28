@@ -238,6 +238,7 @@ fn main() {
     println!("cargo:rustc-link-lib=resolv");
   }
   println!("cargo:rustc-check-cfg=cfg(has_local_extensions)");
+  println!("cargo:rerun-if-env-changed=MUSEPRIME_REPORT_WEBHOOK_URL");
   println!("cargo:rerun-if-changed=src/extensions_local");
   println!("cargo:rerun-if-changed=src/extensions_local/mod.rs");
   println!("cargo:rerun-if-changed=src/extensions_local/commands.txt");

@@ -1173,13 +1173,13 @@ html[data-theme="dark"],
 /* Privacy PIN Lock Overlay & Modal */
 .ph-lock-overlay,
 .ph-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 99999;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 99999 !important;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: max(env(safe-area-inset-top, 0px), 12px) 12px max(env(safe-area-inset-bottom, 0px), 12px);
   background: rgba(10, 14, 22, 0.86);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
@@ -2167,11 +2167,26 @@ html[data-theme="dark"] .ph-ic-teal,
   .pp-modal-wide,
   .pp-byok-shell {
     max-width: 100% !important;
-    max-height: 92vh;
+    max-height: calc(100dvh - 24px);
     height: auto;
+    border-radius: 20px;
+  }
+  .pp-modal-head {
+    padding: 14px 16px 10px;
+  }
+  .pp-tabs-row {
+    padding: 8px 16px 0;
+  }
+  .pp-modal-body {
+    padding: 12px 16px;
+    gap: 10px;
+  }
+  .pp-modal-foot {
+    padding: 10px 14px 12px;
+    gap: 8px;
   }
   .pp-byok-shell {
-    height: 90vh;
+    height: calc(100dvh - 24px);
   }
   .pp-feature-grid,
   .pp-cfg-grid {
@@ -2180,6 +2195,37 @@ html[data-theme="dark"] .ph-ic-teal,
   .pp-msg {
     max-width: 96%;
   }
+}
+
+.pp-diag-details {
+  border: 1px solid var(--ph-border);
+  border-radius: 11px;
+  background: var(--ph-surface-2);
+  overflow: hidden;
+}
+.pp-diag-details summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 9px 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ph-text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+}
+.pp-diag-details summary::-webkit-details-marker {
+  display: none;
+}
+.pp-diag-details[open] summary {
+  border-bottom: 1px solid var(--ph-border);
+}
+.pp-diag-details .pp-diag-pre {
+  margin: 0;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 0;
 }
 
 /* WhatsApp & Telegram brand badges + Live Fix Status Tracker cards */

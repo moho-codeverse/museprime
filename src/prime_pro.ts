@@ -1,5 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
+import pkg from "../package.json";
 import type { ManagerSnapshot } from "./types";
+
+const APP_VERSION = typeof pkg?.version === "string" && pkg.version ? pkg.version : "0.9.18";
 
 // ---------------------------------------------------------------------------
 // MusePrime v0.9.14 Pro Suite:
@@ -301,7 +304,7 @@ async function loadLiveFixStatus(rerender: () => void): Promise<void> {
 }
 
 function formatAppDiagnostics(state: ManagerSnapshot): string {
-  const appVer = "0.9.16";
+  const appVer = APP_VERSION;
   const plat = state.platform || navigator.platform || "unknown";
   const theme = document.documentElement.dataset.theme || "system";
   const lang = navigator.language || "en";
@@ -568,10 +571,13 @@ function renderBugModal(state: ManagerSnapshot): string {
               <input id="pp-bug-contact" class="pp-input" type="text" placeholder="e.g. @username or your name" value="${escapeHtml(bugContact)}" />
             </label>
 
-            <div class="pp-diag-box">
-              <div class="pp-diag-head">Auto-attached Safe Diagnostics (Zero passwords or cookies)</div>
+            <details class="pp-diag-details">
+              <summary>
+                <span>🔒 Safe device info auto-attached (Zero passwords/cookies)</span>
+                <span>▾</span>
+              </summary>
               <pre class="pp-diag-pre">${escapeHtml(diagPreview)}</pre>
-            </div>
+            </details>
           </div>
 
           <div class="pp-modal-foot">
@@ -971,7 +977,7 @@ export function bindPrimeProEvents(state: ManagerSnapshot, cb: PrimeProCallbacks
           details: bugDetails.trim() || "(No details provided)",
           contact: bugContact.trim() || null,
           diagnostics: formatAppDiagnostics(state),
-          appVersion: "0.9.16",
+          appVersion: APP_VERSION,
           platform: state.platform || navigator.platform || "unknown",
         },
       });
