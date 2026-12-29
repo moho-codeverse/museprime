@@ -4,9 +4,9 @@ import "./agentverse.css";
    sessionStorage, never in code. No account automation is added here. */
 type Worker={name:string;role:string;goal:string;backstory:string;voice:string;manager:string;budget:number;spent:number;status:string};
 type Item={title:string;body:string;tag:string};
-type State={lang:"en"|"bn";glass:boolean;workers:Worker[];spaces:Item[];notes:Item[];tasks:string[];approvals:string[];log:string[];transcript:string[];computer:string;agentAccess:string;allowlist:string;engine:string;autoSend:boolean;voiceLang:string;voicePreset:string};
+type State={lang:"en"|"bn";glass:boolean;workers:Worker[];spaces:Item[];notes:Item[];tasks:string[];approvals:string[];log:string[];transcript:string[];computer:string;agentAccess:string;allowlist:string;engine:string;autoSend:boolean;voiceLang:string;voicePreset:string;caps:Record<string,string>};
 const KEY="agentverse_contrib_v1";
-const def:State={lang:"en",glass:true,workers:[],spaces:[],notes:[],tasks:[],approvals:[],log:[],transcript:[],computer:"single",agentAccess:"single",allowlist:"",engine:"local",autoSend:false,voiceLang:"bn-en-mix",voicePreset:"local-kokoro-local"};
+const def:State={lang:"en",glass:true,workers:[],spaces:[],notes:[],tasks:[],approvals:[],log:[],transcript:[],computer:"single",agentAccess:"single",allowlist:"",engine:"local",autoSend:false,voiceLang:"bn-en-mix",voicePreset:"local-kokoro-local",caps:{}};
 let s:State={...def}; try{s={...def,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch{}
 const save=()=>localStorage.setItem(KEY,JSON.stringify(s));
 const esc=(v:string)=>v.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
@@ -199,6 +199,22 @@ const UNI_MODES=[
  ["computer","🖥 Computer Use","Agentic computer access all agents","Permission gate UI (Computer tab)",""],
  ["agent","🤖 Agent Mode","Autonomous multi-step agent task","Local template → @all agents","Agent mode: plan, do step by step, report progress, verify:\n"],
 ];
+
+const CAPS:[string,string,string,string][]=[
+ ["screen","🖥 Screen","Live screen view / screenshot for agent eyes","UI-ready · actuator: Tauri Rust capture plugin"],
+ ["keyboard","⌨ Keyboard","Type text, shortcuts, key combos","UI-ready · actuator: Rust enigo/SendInput"],
+ ["mouse","🖱 Mouse","Move, click, drag, scroll","UI-ready · actuator: Rust enigo/SetCursorPos"],
+ ["camera","📷 Camera","Webcam snap only with permission, never background","UI-ready · actuator: Rust nokhwa + OS prompt"],
+ ["files","📁 Files","Read/write allowed folders only","UI-ready · actuator: Tauri fs scope"],
+ ["clipboard","📋 Clipboard","Read/write clipboard with confirm","UI-ready · actuator: Tauri clipboard plugin"],
+ ["shell","💻 Shell","Run approved commands, output logged","UI-ready · actuator: Tauri shell allowlist"]];
+const RESEARCH:[string,string,string][]=[
+ ["OpenAI Skydive (concept)","Continuous live screen video + voice tokens instead of slow screenshot loop; fast click loop.","Proprietary, macOS/Pro. Concept only, no copy."],
+ ["Freefall (MIT)","BYOK/local model, MCP server as hands for coding agents, dry-run/background/drive/guide modes, double-Esc stop, change-gated frames.","Legitimate ideas taken: modes + emergency stop + MCP hands."],
+ ["OpenSky / Opensky (MIT)","Cross-platform Windows/Linux/Mac, signed installers, auto-update, Gemini/ChatGPT Live voice+screen, local Whisper.","Legitimate ideas taken: Windows-first, signed build, local STT."],
+ ["Open Skydive (Apache-2.0)","Privacy + approval controls, local ASR/OCR, click confirmation.","Legitimate ideas taken: confirm pill + policy engine."],
+ ["Safety rule","Own API keys / local models only. No shared gateway, no quota bypass, no token pooling, no session harvesting.","Always confirm delete/send/pay; STOP anytime."]];
+
 function render(){
   document.body.classList.toggle("av-glass-theme",s.glass);
   let fab=document.querySelector<HTMLButtonElement>(".av-fab");
@@ -283,8 +299,13 @@ function render(){
     <button data-a="comp">${L("Save allowlist","Allowlist save")}</button>
     <button data-a="stop" class="av-stop">■ STOP ${L("all agents","সব agent")}</button>
     <p>${L("Nothing uploads without your permission. Delete/send/pay always confirm, even on Always.","Permission ছাড়া কিছু upload হবে না। Always থাকলেও delete/send/pay সবসময় confirm।")}</p>
+    <h4>🧩 ${L("Computer Use Backend","Computer Use Backend")}</h4>
+    <p class="av-voice-note">${L("Capability permissions for every agent. UI-ready now; real keyboard/mouse/camera/screen action needs the Tauri Rust actuator plugin (plan in COMBINED-README). Nothing runs silently.","সব agent-এর capability permission। UI ready এখন; আসল keyboard/mouse/camera/screen action-এর জন্য Tauri Rust actuator plugin লাগবে (plan COMBINED-README-তে)। কিছুই চুপচাপ চলবে না।")}</p>
+    <div class="av-call-grid">${CAPS.map(([k,label,desc,status])=>{const mode=(s.caps&&s.caps[k])||"single";return `<div class="av-tile"><b>${label}</b><span>${desc}</span><span class="av-tile-state">${status}</span><div class="av-seg">${[["single","👆 Single"],["always","✅ Always"],["off","⛔ Off"]].map(([m,ml])=>`<button data-a="cap:${k}:${m}" class="${mode===m?"av-seg-on":"alt"}">${ml}</button>`).join("")}</div></div>`}).join("")}</div>
+    <h4>🔬 Skydive / Freefall / OpenSky research</h4>
+    <div class="av-log">${RESEARCH.map(([n,d,note])=>esc(n+" — "+d+" ["+note+"]")).join("\n")}</div>
     <h4>${L("Access log","Access log")}</h4>
-    <div class="av-log">${esc(s.log.filter(x=>/computer|access|STOP|permission|allowlist/i.test(x)).join("\n")||"-")}</div></div>
+    <div class="av-log">${esc(s.log.filter(x=>/computer|access|STOP|permission|allowlist|capability/i.test(x)).join("\n")||"-")}</div></div>
   </div>`;
   document.body.appendChild(p);
   document.querySelector(".av-voice-pop")?.remove();
@@ -368,6 +389,7 @@ function act(a:string,p:HTMLElement){
     const t=val(p,"#av-voice");void runCommand(t)}
   if(a==="speak")speak(s.log[0]||"Ready");
   if(a==="vpreview"){const c=curPreset();speak(s.lang==="bn"?"আসসালামু আলাইকুম মোহো, আমি "+c.voice+", তোমার Agentverse voice।":"Hello Moho, I am "+c.voice+", your Agentverse voice. This is my natural expression style.",c.id)}
+  if(a.startsWith("cap:")){const [,k,mode]=a.split(":");s.caps={...(s.caps||{}),[k]:mode};log("Computer capability "+k+": "+mode.toUpperCase())}
   if(a.startsWith("access:")){const mode=a.slice(7);s.agentAccess=mode;s.computer=mode;
     log("All agents agentic access: "+mode.toUpperCase()+" ("+s.workers.length+" agents)")}
   if(a.startsWith("tilepreview:")){const w=s.workers[Number(a.slice(12))];
@@ -382,7 +404,7 @@ function act(a:string,p:HTMLElement){
   if(a==="interrupt"){speechSynthesis.cancel();speakingIdx=-1;s.transcript.push("✋ Interrupted by Moho")}
   if(a==="mnotes"){s.notes.push({title:"Meeting notes "+new Date().toLocaleString(),body:s.transcript.join("\n"),tag:"meeting"});log("Meeting notes saved")}
   if(a==="comp"){s.allowlist=val(p,"#av-allow");log("Computer allowlist saved: "+(s.allowlist||"(empty)")+" · access="+(s.agentAccess||s.computer))}
-  if(a==="stop"){meetingOn=false;speakingIdx=-1;s.agentAccess="off";s.computer="off";speechSynthesis.cancel();log("STOP pressed - all agents computer access OFF, call ended")}
+  if(a==="stop"){meetingOn=false;speakingIdx=-1;s.agentAccess="off";s.computer="off";s.caps=Object.fromEntries(CAPS.map(c=>[c[0],"off"]));speechSynthesis.cancel();log("STOP pressed - all agents computer access OFF, call ended")}
   save();render();
 }
 export function initAgentverse(){if(document.body)render();else document.addEventListener("DOMContentLoaded",render)}

@@ -76,3 +76,41 @@ No new ban-risk automation added beyond upstream existing code.
 - Still local: office/company/crew/SOP/spaces/meeting/computer gate state,
   cloud voice engines key-gated selectors, web-account paste is manual
   (upstream design). No new account automation added.
+
+## Computer Use Backend plan (2026-12-30)
+UI-ready now (Computer tab): capability cards Screen / Keyboard / Mouse /
+Camera / Files / Clipboard / Shell, each Single (ask every time) / Always
+(allowlisted only) / Off, master All Agents toggle, allowlist, access log,
+red STOP (forces every capability OFF). Delete/send/pay always confirm,
+nothing uploads without permission, camera never background.
+
+Actuator = Tauri Rust plugin (next step, not yet wired). Command stubs:
+```rust
+#[tauri::command] async fn av_screen_capture(monitor: u32) -> Result<String,String> // xcap/screenshots -> PNG base64, permission checked
+#[tauri::command] async fn av_mouse(action: String, x: i32, y: i32, button: String) -> Result<(),String> // enigo / SendInput
+#[tauri::command] async fn av_keyboard(text: String, keys: Vec<String>) -> Result<(),String> // enigo type + shortcut
+#[tauri::command] async fn av_camera_snap() -> Result<String,String> // nokhwa, OS prompt, one frame only
+#[tauri::command] async fn av_file_read(path: String) -> Result<String,String> // Tauri fs scope, allowlisted folders only
+#[tauri::command] async fn av_file_write(path: String, content: String) -> Result<(),String> // confirm before overwrite/delete
+#[tauri::command] async fn av_clipboard_read() -> Result<String,String> // confirm each read
+#[tauri::command] async fn av_shell_run(cmd: String, args: Vec<String>) -> Result<String,String> // allowlisted programs only, logged, timeout
+#[tauri::command] async fn av_stop_all() -> Result<(),String> // kill shell children, clear session grants
+```
+Every command checks: master access mode + per-capability mode + app
+allowlist + session grant, writes access log, honours STOP. Frontend calls
+via `invoke("av_...", {...})` only after user grant in the Computer tab.
+
+## Skydive / Freefall / OpenSky research (legitimate ideas only)
+- OpenAI Skydive (proprietary, concept only): continuous live screen video +
+  voice tokens replacing screenshot->think->click loop, much faster actions.
+- Freefall (MIT, walidboulanouar/freefall): BYOK/local models, MCP server as
+  hands for coding agents, dry-run/background/drive/guide modes, double-Esc
+  emergency stop, change-gated screen frames. Ideas taken: modes, stop, MCP.
+- OpenSky/Opensky (MIT, saadkamal/opensky): cross-platform Windows/Linux/Mac,
+  signed installers, auto-update, live voice+screen, local Whisper STT.
+  Ideas taken: Windows-first signed build, local STT.
+- Open Skydive (Apache-2.0): privacy/approval controls, local ASR/OCR, click
+  confirmation. Ideas taken: confirm pill, policy engine.
+- Excluded: unsafe shared gateways, shared/leaked keys, quota bypass, token
+  pooling, session harvesting, subscription reuse tricks. Own keys/local
+  models only.
