@@ -183,6 +183,22 @@ function route(cmd:string):string{
   if(chain.length===1)return L("Routed to @","পাঠানো হলো @")+chain[0];
   return L("Orchestrator will assign.","Orchestrator assign করবে।");
 }
+const UNI_MODES=[
+ ["chat","💬 Chat","Normal chat like Muse/ChatGPT/Grok","Local template → agent","Answer clearly in easy Bangla+English mix:\n"],
+ ["think","🧠 Think / Reasoning","Deep step-by-step reasoning","Local template → agent","Think deeply step by step, check alternatives, then final answer:\n"],
+ ["research","🔎 Deep Research","Multi-source research report","Needs web/API backend for live sources","Deep research with sources, compare, cite links, Bangla summary:\n"],
+ ["canvas","🎨 Canvas / Artifacts","Document/app/page building","Local template → agent","Build as a complete artifact/document, full code/content:\n"],
+ ["code","⌨ Code","Write/debug code, double-check sample+edge","Local template → agent","Write beginner-style code, test sample + edge cases, explain easy:\n"],
+ ["image","🖼 Image Prompt","Image generation prompt","Needs image API/backend to generate","Create a detailed image prompt (subject, style, light, camera):\n"],
+ ["memory","🧠 Memory","Remember/recall preferences","Local notes","Remember this / recall from memory:\n"],
+ ["projects","🗂 Projects","Project workspace context","Local template → agent","Project context, plan, next steps:\n"],
+ ["tasks","⏰ Tasks / Schedule","Tasks, reminders, schedule","Local tasks","Create task/schedule plan with deadline:\n"],
+ ["web","🌐 Search Web","Live web search","Needs web/API backend","Search the web live, verify official sources, give links:\n"],
+ ["file","📎 File Analysis","Analyze file/document","Needs file upload/backend","Analyze this file, summary + key points + questions:\n"],
+ ["call","📞 Voice Call","Call like Muse voice, each agent own voice","Local call UI (Meeting tab)",""],
+ ["computer","🖥 Computer Use","Agentic computer access all agents","Permission gate UI (Computer tab)",""],
+ ["agent","🤖 Agent Mode","Autonomous multi-step agent task","Local template → @all agents","Agent mode: plan, do step by step, report progress, verify:\n"],
+];
 function render(){
   document.body.classList.toggle("av-glass-theme",s.glass);
   let fab=document.querySelector<HTMLButtonElement>(".av-fab");
@@ -202,8 +218,12 @@ function render(){
    <button data-a="import" class="alt">Import JSON</button>
    <span>${bridge?L("Bridge: ","Bridge: ")+accounts().length+L(" accounts"," account"):L("Local only","শুধু local")}</span></div>
   ${searchQ?`<div class="av-log">${esc(searchAll(searchQ).join("\n")||L("No matches","কিছু পাওয়া যায়নি"))}</div>`:""}
-  <nav class="av-tabs">${[["office","🏢 Office"],["command","⌨ Command"],["voice","🎙 Voice"],["meeting","🎧 Meeting"],["company","👥 Company"],["spaces","🗂 Spaces"],["computer","🖥 Computer"]].map(([k,label])=>`<button data-a="tab:${k}" class="${tab===k?"av-tab-on":"alt"}">${label}</button>`).join("")}</nav>
+  <nav class="av-tabs">${[["unified","🌌 Unified"],["office","🏢 Office"],["command","⌨ Command"],["voice","🎙 Voice"],["meeting","🎧 Meeting"],["company","👥 Company"],["spaces","🗂 Spaces"],["computer","🖥 Computer"]].map(([k,label])=>`<button data-a="tab:${k}" class="${tab===k?"av-tab-on":"alt"}">${label}</button>`).join("")}</nav>
   <div class="av-grid">
+   <div class="av-card" style="display:${tab==="unified"?"block":"none"}"><h3>🌌 ${L("Agentverse Unified - One App, All AI","Agentverse Unified - এক App, সব AI")}</h3>
+    <p class="av-voice-note">${L("Muse + ChatGPT + Grok inspired native modes in one place. Honest label on each card: local template routes to your agents now; live web/image/file needs API/backend.","Muse + ChatGPT + Grok inspired সব mode এক জায়গায়। প্রতিটা card-এ সৎ label: local template এখনই agent-এ যাবে; live web/image/file-এ API/backend লাগবে।")}</p>
+    <textarea id="av-uni" rows="3" placeholder="${L("Write once, pick a mode below…","একবার লেখো, নিচে mode বেছে নাও…")}"></textarea>
+    <div class="av-uni-grid">${UNI_MODES.map(m=>`<div class="av-uni-card"><b>${m[1]}</b><span>${m[2]}</span><small>${m[3]}</small><button data-a="uni:${m[0]}">${L("Use","ব্যবহার")}</button></div>`).join("")}</div></div>
    <div class="av-card" style="display:${tab==="office"?"block":"none"}"><h3>${L("Office / HQ","Office / HQ")}</h3>
     <div class="av-office"><div class="av-island" style="--av-rot:${rot}deg;--av-zoom:${zoom}">${desks}</div></div>
     <button data-a="rot" class="alt">⟳ Orbit</button><button data-a="zin" class="alt">Zoom +</button><button data-a="zout" class="alt">Zoom −</button>
@@ -291,6 +311,14 @@ function searchAll(q:string):string[]{
 }
 function val(p:HTMLElement,id:string){return (p.querySelector<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>(id)?.value||"").trim()}
 function act(a:string,p:HTMLElement){
+  if(a.startsWith("uni:")){const m=UNI_MODES.find(x=>x[0]===a.slice(4));if(!m)return;
+    if(m[0]==="call"){tab="meeting";render();return}
+    if(m[0]==="computer"){tab="computer";render();return}
+    const q=val(p,"#av-uni");if(!q){log("Unified "+m[1]+": write prompt first");render();return}
+    if(m[0]==="memory")s.notes.push({title:"Memory "+new Date().toLocaleString(),body:q,tag:"memory"});
+    if(m[0]==="tasks")s.tasks.push(q);
+    log("Unified mode: "+m[1]+" ("+m[3]+")");
+    void runCommand("@all "+m[4]+q);save();render();return}
   if(a.startsWith("tab:")){tab=a.slice(4);render();return}
   if(a==="close")open=false; if(a==="mini")mini=!mini;
   if(a==="lang")s.lang=s.lang==="en"?"bn":"en"; if(a==="glass")s.glass=!s.glass;
