@@ -2,11 +2,11 @@ import "./agentverse.css";
 /* Agentverse additive features for MusePrime (Apache-2.0 upstream).
    Original code. Local-first: state in localStorage, voice keys only in
    sessionStorage, never in code. No account automation is added here. */
-type Worker={name:string;role:string;goal:string;backstory:string;voice:string;manager:string;budget:number;spent:number;status:string};
+type Worker={name:string;role:string;goal:string;backstory:string;voice:string;manager:string;budget:number;spent:number;status:string;character?:string;zone?:string};
 type Item={title:string;body:string;tag:string};
-type State={lang:"en"|"bn";glass:boolean;workers:Worker[];spaces:Item[];notes:Item[];tasks:string[];approvals:string[];log:string[];transcript:string[];computer:string;agentAccess:string;allowlist:string;engine:string;autoSend:boolean;voiceLang:string;voicePreset:string;caps:Record<string,string>};
+type State={lang:"en"|"bn";glass:boolean;workers:Worker[];spaces:Item[];notes:Item[];tasks:string[];approvals:string[];log:string[];transcript:string[];computer:string;agentAccess:string;allowlist:string;engine:string;autoSend:boolean;voiceLang:string;voicePreset:string;caps:Record<string,string>;night:boolean;theme:string;notifs:string[];backupEvery:string;installed:string[];tourDone:boolean};
 const KEY="agentverse_contrib_v1";
-const def:State={lang:"en",glass:true,workers:[],spaces:[],notes:[],tasks:[],approvals:[],log:[],transcript:[],computer:"single",agentAccess:"single",allowlist:"",engine:"local",autoSend:false,voiceLang:"bn-en-mix",voicePreset:"local-kokoro-local",caps:{}};
+const def:State={lang:"en",glass:true,workers:[],spaces:[],notes:[],tasks:[],approvals:[],log:[],transcript:[],computer:"single",agentAccess:"single",allowlist:"",engine:"local",autoSend:false,voiceLang:"bn-en-mix",voicePreset:"local-kokoro-local",caps:{},night:false,theme:"sky",notifs:[],backupEvery:"weekly",installed:[],tourDone:false};
 let s:State={...def}; try{s={...def,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch{}
 const save=()=>localStorage.setItem(KEY,JSON.stringify(s));
 const esc=(v:string)=>v.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
@@ -215,13 +215,98 @@ const RESEARCH:[string,string,string][]=[
  ["Open Skydive (Apache-2.0)","Privacy + approval controls, local ASR/OCR, click confirmation.","Legitimate ideas taken: confirm pill + policy engine."],
  ["Safety rule","Own API keys / local models only. No shared gateway, no quota bypass, no token pooling, no session harvesting.","Always confirm delete/send/pay; STOP anytime."]];
 
+
+/* Old Agentverse v15 visible layer: animated avatars, office zones,
+   meeting room scene, day/night, character presets, roadmap. */
+const CHARACTERS=[
+ ["coder","🧑‍💻 Coder","#0284c7","fast builder, keyboard typing"],
+ ["researcher","🔎 Researcher","#7c3aed","deep search, notes"],
+ ["designer","🎨 Designer","#db2777","UI, color, layout"],
+ ["manager","👔 Manager","#0f766e","plan, budget, approval"],
+ ["teacher","🧑‍🏫 Teacher","#d97706","easy Bangla explain"],
+ ["guardian","🛡 Guardian","#334155","safety, check, verify"]];
+const ZONES=[["reception","🛎 Reception"],["work","💻 Work Desks"],["meeting","🤝 Meeting Room"],["lounge","☕ Lounge"]];
+const ROADMAP:[string,string,string][]=[
+ ["🎙 Cloud voice live","Meta/OpenAI/ElevenLabs/Gemini/Grok API key দিলে আসল cloud voice, এখন preset+local","Needs own API key"],
+ ["🖥 Computer actuator","Rust plugin: screen/keyboard/mouse/camera/file আসল action, permission+STOP সহ","Next big step"],
+ ["🧠 Local LLM offline","Ollama + Qwen download, internet ছাড়া agent chat","Downloadable"],
+ ["📱 Android Agentverse","APK build, নিজের signing key, phone-এ same office","Skipped for now"],
+ ["🌐 LAN sync","PC-phone same workers/notes sync, local network","Potential"],
+ ["📅 Calendar/Tasks sync","Google Calendar/Tasks connect, reminder voice-এ","Needs connect"],
+ ["📧 Email agent","Gmail read/draft, approval ছাড়া send না","Needs connect"],
+ ["🎬 Video/Documentary studio","Script, scene prompt, voiceover, subtitle এক জায়গায়","Potential"],
+ ["📚 Study mode","CSE note, viva, exam plan, Bangla explain","Potential"],
+ ["💰 Budget hard-stop","Agent খরচ limit পৌঁছালে auto pause","Potential"],
+ ["🏢 3D HQ upgrade","Three.js isometric office, drag orbit, avatar হাঁটা","Potential"],
+ ["🔔 Smart notification","কাজ শেষ/deadline voice+popup alert","Potential"]];
+function avatarHtml(w:Worker,i:number,big=false):string{
+ const c=CHARACTERS.find(x=>x[0]===w.character)||CHARACTERS[i%CHARACTERS.length];
+ const speaking=speakingIdx===i&&meetingOn;
+ return `<span class="av-person ${big?"av-person-big":""} ${speaking?"av-person-speaking":""}" style="--av-c:${c[2]};animation-delay:${(i%5)*.35}s" title="${esc(c[1])} - ${esc(c[3])}">
+  <span class="av-head"><i class="av-eye"></i><i class="av-eye"></i><i class="av-mouth"></i></span>
+  <span class="av-body"></span><span class="av-typing"><i></i><i></i><i></i></span>${s.night&&w.zone==="lounge"?'<span class="av-zzz">Zzz</span>':""}</span>`;
+}
+function meetingRoomHtml():string{
+ if(!s.workers.length)return `<div class="av-meetroom ${s.night?"av-night":""}"><div class="av-board">Agentverse<br>Meeting Room</div><p>${L("Add workers in Office, they will sit here around the table.","Office-এ worker add করো, তারা এখানে table ঘিরে বসবে।")}</p></div>`;
+ return `<div class="av-meetroom ${s.night?"av-night":""}"><div class="av-board">📊 Agentverse Meeting<br><small>${meetingOn?"● LIVE call":"Ready"}</small></div>
+  <div class="av-meet-seats">${s.workers.map((w,i)=>`<div class="av-seat ${speakingIdx===i&&meetingOn?"av-seat-speaking":""}">${avatarHtml(w,i,true)}<b>${esc(w.name)}</b><small>${esc(w.role||"Agent")}</small></div>`).join("")}</div>
+  <div class="av-table">🤝</div></div>`;
+}
+
+
+/* Potential features as working local UI: templates, prompt library,
+   shortcuts, themes, notifications, timeline, analytics, backup schedule,
+   skill marketplace, onboarding tour. All local-first. */
+const TEMPLATES:[string,string,string][]=[
+ ["📚 Study Note","CSE topic easy Bangla note + exam form","Make easy Bangla study note + short exam answer for: "],
+ ["🎬 Documentary","Scene script + voiceover prompt","Write documentary scene script + narration for: "],
+ ["💼 Business Plan","Idea, cost, income, risk table","Make business plan with cost/income/risk for: "],
+ ["📱 Social Post","Caption + hashtags Bangla/English","Write social media post + hashtags for: "],
+ ["🧪 Research","Sources, compare, summary","Deep research with sources and Bangla summary: "],
+ ["🐛 Debug Code","Error cause + fixed code + test","Debug this code, explain cause, give fixed tested code:\n"]];
+const PROMPTS:[string,string][]=[
+ ["Deep think","Think deeply, assumptions, alternatives, evidence, self-critique, verify, then answer:\n"],
+ ["Easy Bangla","Explain from zero in easy Bangla, example first, then short exam form:\n"],
+ ["Best pick","Compare best options by real reviews, one decisive winner first, criteria table:\n"],
+ ["No skip checklist","Checklist every sub-request first, do all, verify coverage item by item:\n"],
+ ["Daily plan","Make today plan by priority, time blocks, one next action:\n"]];
+const THEMES:[string,string][]=[["sky","☁ Sky Blue + White"],["mint","🌿 Mint + White"],["sunset","🌅 Sunset + White"],["lavender","💜 Lavender + White"],["mono","⚪ Mono White"]];
+const MARKET:[string,string,string,string][]=[
+ ["study-note","📚 Study Note Skill","Bangla zero-to-exam notes","local"],
+ ["voice-meeting","🎧 Voice Meeting Skill","Per-agent voice meeting","local"],
+ ["computer-use","🖥 Computer Use Skill","Permission gate + STOP","local"],
+ ["research","🔎 Deep Research Skill","Multi-source report template","template"],
+ ["video-studio","🎬 Video Studio Skill","Script/scene/subtitle","template"],
+ ["business","💼 Business Skill","Plan/cost/marketing","template"]];
+const TOUR=["1️⃣ Office tab: worker add করো, character + zone বেছে নাও","2️⃣ Voice tab: Bangla+English mix dictation, push-to-talk","3️⃣ Meeting tab: voice call, প্রত্যেক agent নিজের voice","4️⃣ Unified tab: এক লেখা, সব AI mode","5️⃣ Computer tab: All Agents access + STOP","6️⃣ Roadmap/Studio: templates, prompts, analytics, backup"];
+let tourStep=0;
+function studioHtml():string{
+ const counts=[["Workers",s.workers.length],["Notes/Spaces",s.notes.length+s.spaces.length],["Tasks",s.tasks.length],["Approvals pending",s.approvals.length],["Transcript lines",s.transcript.length],["Log entries",s.log.length],["Installed skills",(s.installed||[]).length],["Notifications",(s.notifs||[]).length]];
+ const max=Math.max(1,...counts.map(c=>c[1] as number));
+ return `<h4>🎨 Templates Gallery</h4><div class="av-uni-grid">${TEMPLATES.map((x,i)=>`<div class="av-uni-card"><b>${x[0]}</b><span>${x[1]}</span><button data-a="tpl:${i}">Use template</button></div>`).join("")}</div>
+ <h4>📖 Prompt Library</h4>${PROMPTS.map((x,i)=>`<div class="av-engine-card"><b>${x[0]}</b><br><span>${esc(x[1].trim())}</span><br><button data-a="prompt:${i}" class="alt">▶ Run @all</button></div>`).join("")}
+ <h4>⌨ Shortcut Keys</h4><div class="av-log">Alt+1..9 tab switch · Alt+V voice tab · Alt+M meeting · Alt+O office · Esc close panel · Ctrl+Shift+S STOP agents</div>
+ <h4>🎨 Theme Variants</h4><div class="av-seg">${THEMES.map(x=>`<button data-a="theme:${x[0]}" class="${s.theme===x[0]?"av-seg-on":"alt"}">${x[1]}</button>`).join("")}</div>
+ <h4>🔔 Notification Center (${(s.notifs||[]).length})</h4><div class="av-log">${esc((s.notifs||[]).join("\n")||"No notifications")}</div>
+ <button data-a="notiftest" class="alt">Test notification</button><button data-a="notifclear" class="alt">Clear</button>
+ <h4>🕒 Activity Timeline</h4><div class="av-log">${esc(s.log.slice(0,20).join("\n")||"-")}</div>
+ <h4>📊 Analytics (local counts)</h4>${counts.map(c=>`<div class="av-bar-row"><span>${c[0]}</span><div class="av-bar"><i style="width:${Math.round((c[1] as number)/max*100)}%"></i></div><b>${c[1]}</b></div>`).join("")}
+ <h4>💾 Backup Schedule</h4><select id="av-backup">${["off","daily","weekly","monthly"].map(x=>`<option ${s.backupEvery===x?"selected":""}>${x}</option>`).join("")}</select>
+ <button data-a="backupsave" class="alt">Save schedule</button><button data-a="export" class="alt">Backup now (JSON)</button>
+ <p class="av-voice-note">Local reminder only; auto cloud backup needs Drive connect.</p>
+ <h4>🧩 Plugin / Skill Marketplace</h4>${MARKET.map(m=>{const on=(s.installed||[]).includes(m[0]);return `<div class="av-engine-card"><b>${m[1]}</b> · ${m[3]}<br><span>${m[2]}</span><br><button data-a="skill:${m[0]}" class="${on?"":"alt"}">${on?"✅ Installed":"Install (local)"}</button></div>`}).join("")}
+ <h4>🧭 Onboarding Tour</h4><div class="av-engine-card"><b>${TOUR[tourStep]}</b><br>
+ <button data-a="tournext" class="alt">${tourStep>=TOUR.length-1?"Finish":"Next →"}</button><button data-a="tourrestart" class="alt">Restart tour</button>
+ ${s.tourDone?"<span>✅ Tour done</span>":""}</div>`;
+}
+
 function render(){
   document.body.classList.toggle("av-glass-theme",s.glass);
   let fab=document.querySelector<HTMLButtonElement>(".av-fab");
   if(!fab){fab=document.createElement("button");fab.className="av-fab";fab.textContent="🎙 Agentverse";fab.onclick=()=>{open=!open;render()};document.body.appendChild(fab)}
   document.querySelector(".av-panel")?.remove(); if(!open)return;
-  const p=document.createElement("section");p.className="av-panel"+(mini?" av-mini":"");
-  const desks=s.workers.map((w,i)=>`<div class="av-desk" style="left:${8+(i%5)*18}%;top:${12+Math.floor(i/5)*34}%"><span class="av-avatar">🧑‍💻</span>${esc(w.name)}<br>${esc(w.status)}</div>`).join("")||`<p>${L("No workers yet. Add one below.","এখনো worker নেই। নিচে add করো।")}</p>`;
+  const p=document.createElement("section");p.className="av-panel av-theme-"+(s.theme||"sky")+(mini?" av-mini":"");
+  const desks=ZONES.map(([zk,zlabel])=>`<div class="av-zone av-zone-${zk}"><b>${zlabel}</b><div class="av-zone-people">${s.workers.map((w,i)=>({w,i})).filter(({w})=>(w.zone||"work")===zk).map(({w,i})=>`<div class="av-desk">${avatarHtml(w,i)}${esc(w.name)}<br><small>${esc(w.status)}</small></div>`).join("")||"<small>-</small>"}</div></div>`).join("");
   p.innerHTML=`
   <div class="av-row"><h2>Agentverse</h2>
    <button data-a="lang">${s.lang==="en"?"EN | বাংলা":"English | বাংলা ✓"}</button>
@@ -234,16 +319,21 @@ function render(){
    <button data-a="import" class="alt">Import JSON</button>
    <span>${bridge?L("Bridge: ","Bridge: ")+accounts().length+L(" accounts"," account"):L("Local only","শুধু local")}</span></div>
   ${searchQ?`<div class="av-log">${esc(searchAll(searchQ).join("\n")||L("No matches","কিছু পাওয়া যায়নি"))}</div>`:""}
-  <nav class="av-tabs">${[["unified","🌌 Unified"],["office","🏢 Office"],["command","⌨ Command"],["voice","🎙 Voice"],["meeting","🎧 Meeting"],["company","👥 Company"],["spaces","🗂 Spaces"],["computer","🖥 Computer"]].map(([k,label])=>`<button data-a="tab:${k}" class="${tab===k?"av-tab-on":"alt"}">${label}</button>`).join("")}</nav>
+  <nav class="av-tabs">${[["unified","🌌 Unified"],["office","🏢 Office"],["command","⌨ Command"],["voice","🎙 Voice"],["meeting","🎧 Meeting"],["company","👥 Company"],["spaces","🗂 Spaces"],["computer","🖥 Computer"],["roadmap","🗺 Roadmap"],["studio","🎨 Studio"]].map(([k,label])=>`<button data-a="tab:${k}" class="${tab===k?"av-tab-on":"alt"}">${label}</button>`).join("")}</nav>
   <div class="av-grid">
    <div class="av-card" style="display:${tab==="unified"?"block":"none"}"><h3>🌌 ${L("Agentverse Unified - One App, All AI","Agentverse Unified - এক App, সব AI")}</h3>
     <p class="av-voice-note">${L("Muse + ChatGPT + Grok inspired native modes in one place. Honest label on each card: local template routes to your agents now; live web/image/file needs API/backend.","Muse + ChatGPT + Grok inspired সব mode এক জায়গায়। প্রতিটা card-এ সৎ label: local template এখনই agent-এ যাবে; live web/image/file-এ API/backend লাগবে।")}</p>
     <textarea id="av-uni" rows="3" placeholder="${L("Write once, pick a mode below…","একবার লেখো, নিচে mode বেছে নাও…")}"></textarea>
     <div class="av-uni-grid">${UNI_MODES.map(m=>`<div class="av-uni-card"><b>${m[1]}</b><span>${m[2]}</span><small>${m[3]}</small><button data-a="uni:${m[0]}">${L("Use","ব্যবহার")}</button></div>`).join("")}</div></div>
-   <div class="av-card" style="display:${tab==="office"?"block":"none"}"><h3>${L("Office / HQ","Office / HQ")}</h3>
-    <div class="av-office"><div class="av-island" style="--av-rot:${rot}deg;--av-zoom:${zoom}">${desks}</div></div>
+   <div class="av-card" style="display:${tab==="office"?"block":"none"}"><h3>🏢 ${L("Office / HQ - Old Agentverse","Office / HQ - পুরনো Agentverse")} ${s.night?"🌙 Night":"☀ Day"}</h3>
+    <div class="av-office ${s.night?"av-night":""}"><div class="av-sky">${s.night?"🌙 ✨ ✨":"☀️ ☁️ ☁️"}</div><div class="av-zones" style="--av-rot:${rot}deg;--av-zoom:${zoom}">${desks}</div></div>
+    <button data-a="daynight" class="alt">${s.night?"☀ Day mode":"🌙 Night mode"}</button>
     <button data-a="rot" class="alt">⟳ Orbit</button><button data-a="zin" class="alt">Zoom +</button><button data-a="zout" class="alt">Zoom −</button>
+    <h4>🧑 ${L("Character presets","Character preset")}</h4>
+    <div class="av-char-grid">${CHARACTERS.map(c=>`<div class="av-char-card" style="border-color:${c[2]}"><b>${c[1]}</b><span>${c[3]}</span></div>`).join("")}</div>
     <input id="av-wname" placeholder="Worker name"><input id="av-wrole" placeholder="Role / goal"><input id="av-wvoice" placeholder="Per-agent voice name (optional)">
+    <select id="av-wchar">${CHARACTERS.map(c=>`<option value="${c[0]}">${c[1]} - ${c[3]}</option>`).join("")}</select>
+    <select id="av-wzone">${ZONES.map(z=>`<option value="${z[0]}" ${z[0]==="work"?"selected":""}>${z[1]}</option>`).join("")}</select>
     <button data-a="addw">${L("Add worker","Worker add")}</button></div>
    <div class="av-card" style="display:${tab==="command"?"block":"none"}"><h3>${L("Command Chat","Command Chat")}</h3>
     <textarea id="av-cmd" rows="3" placeholder="@Name task · @all task · @A then @B task"></textarea>
@@ -275,8 +365,8 @@ function render(){
     <button data-a="speak" class="alt">${L("Speak reply","উত্তর শোনাও")}</button></div>
    <div class="av-card" style="display:${tab==="meeting"?"block":"none"}"><h3>📞 ${L("Audio / Voice Call Meeting","Audio / Voice Call Meeting")} ${meetingOn?'<span class="av-rec">● LIVE</span>':""}</h3>
     <p class="av-voice-note">${meetingOn?L("In call. Each agent speaks in its own assigned voice. Next turn = next agent speaks.","Call চলছে। প্রত্যেক agent নিজের assigned voice-এ বলবে। Next turn = পরের agent বলবে।"):L("Start the call, then Next turn. Assign a separate natural voice to every agent below.","Call শুরু করো, তারপর Next turn। নিচে প্রত্যেক agent-কে আলাদা natural voice assign করো।")}</p>
-    <div class="av-call-grid">${s.workers.map((w,i)=>`<div class="av-tile ${speakingIdx===i&&meetingOn?"av-speaking":""}">
-      <span class="av-tile-avatar">${esc((w.name||"?").slice(0,1).toUpperCase())}</span>
+    ${meetingRoomHtml()}<div class="av-call-grid">${s.workers.map((w,i)=>`<div class="av-tile ${speakingIdx===i&&meetingOn?"av-speaking":""}">
+      ${avatarHtml(w,i,true)}
       <b>${esc(w.name)}</b><span>${esc(w.role||"Agent")}</span>
       <span class="av-tile-state">${speakingIdx===i&&meetingOn?"🔊 "+L("Speaking…","বলছে…"):muted?"🔇 Muted":"🎧 "+L("Listening","শুনছে")}</span>
       <label class="av-vlabel">🎙 ${L("Own voice","নিজের voice")}</label>
@@ -290,6 +380,10 @@ function render(){
     <button data-a="mnotes" class="alt">${L("Save notes","Notes save")}</button></div>
     <h4>${L("Transcript","Transcript")}</h4>
     <div class="av-log">${esc(s.transcript.join("\n")||"-")}</div></div>
+   <div class="av-card" style="display:${tab==="studio"?"block":"none"}"><h3>🎨 ${L("Studio - Templates, Prompts, Themes, Analytics","Studio - Template, Prompt, Theme, Analytics")}</h3>${studioHtml()}</div>
+   <div class="av-card" style="display:${tab==="roadmap"?"block":"none"}"><h3>🗺 ${L("Roadmap - Potential Additions","Roadmap - আর কী add করা যায়")}</h3>
+    <p class="av-voice-note">${L("Old Agentverse visible now: animated avatars, meeting room, office zones, day/night, character presets. Below = potential next, honest status each.","পুরনো Agentverse এখন visible: animated avatar, meeting room, office zone, day/night, character preset। নিচে potential next, প্রতিটার সৎ status।")}</p>
+    ${ROADMAP.map(r=>`<div class="av-engine-card"><b>${r[0]}</b><br><span>${r[1]}</span><br><small>📌 ${r[2]}</small></div>`).join("")}</div>
    <div class="av-card" style="display:${tab==="computer"?"block":"none"}"><h3>🖥 ${L("All Agents Agentic Access","সব Agent-এর Agentic Access")}</h3>
     <p class="av-voice-note">${L("One master toggle applies computer-use access to ALL agents at the same time. Single = ask every time, Always = allowed for allowlisted apps, Off = no agent can use the computer.","একটা master toggle-এ সব agent-এর computer-use access একসাথে। Single = প্রতিবার জিজ্ঞেস, Always = allowlist app-এ allowed, Off = কোনো agent computer use করতে পারবে না।")}</p>
     <div class="av-seg">${[["single","👆 Single"],["always","✅ Always"],["off","⛔ Off"]].map(([k,label])=>`<button data-a="access:${k}" class="${(s.agentAccess||s.computer)===k?"av-seg-on":"alt"}">${label}</button>`).join("")}</div>
@@ -343,8 +437,8 @@ function act(a:string,p:HTMLElement){
   if(a.startsWith("tab:")){tab=a.slice(4);render();return}
   if(a==="close")open=false; if(a==="mini")mini=!mini;
   if(a==="lang")s.lang=s.lang==="en"?"bn":"en"; if(a==="glass")s.glass=!s.glass;
-  if(a==="rot")rot+=15; if(a==="zin")zoom=Math.min(1.6,zoom+.1); if(a==="zout")zoom=Math.max(.6,zoom-.1);
-  if(a==="addw"){const n=val(p,"#av-wname");if(n)s.workers.push({name:n,role:val(p,"#av-wrole"),goal:"",backstory:"",voice:val(p,"#av-wvoice"),manager:"",budget:100,spent:0,status:"Ready"});log("Worker added: "+n)}
+  if(a==="daynight"){s.night=!s.night;log("Office "+(s.night?"night":"day")+" mode")} if(a==="rot")rot+=15; if(a==="zin")zoom=Math.min(1.6,zoom+.1); if(a==="zout")zoom=Math.max(.6,zoom-.1);
+  if(a==="addw"){const n=val(p,"#av-wname");if(n)s.workers.push({name:n,role:val(p,"#av-wrole"),goal:"",backstory:"",voice:val(p,"#av-wvoice"),character:val(p,"#av-wchar"),zone:val(p,"#av-wzone")||"work",manager:"",budget:100,spent:0,status:"Ready"});log("Worker added: "+n)}
   if(a==="search")searchQ=val(p,"#av-search");
   if(a==="export"){const blob=new Blob([JSON.stringify({...s,exportedAt:new Date().toISOString()},null,2)],{type:"application/json"});
     const u=URL.createObjectURL(blob),link=document.createElement("a");link.href=u;link.download="agentverse-backup.json";link.click();URL.revokeObjectURL(u);log("Exported JSON backup")}
@@ -405,6 +499,25 @@ function act(a:string,p:HTMLElement){
   if(a==="mnotes"){s.notes.push({title:"Meeting notes "+new Date().toLocaleString(),body:s.transcript.join("\n"),tag:"meeting"});log("Meeting notes saved")}
   if(a==="comp"){s.allowlist=val(p,"#av-allow");log("Computer allowlist saved: "+(s.allowlist||"(empty)")+" · access="+(s.agentAccess||s.computer))}
   if(a==="stop"){meetingOn=false;speakingIdx=-1;s.agentAccess="off";s.computer="off";s.caps=Object.fromEntries(CAPS.map(c=>[c[0],"off"]));speechSynthesis.cancel();log("STOP pressed - all agents computer access OFF, call ended")}
+
+  if(a.startsWith("tpl:")){const x=TEMPLATES[Number(a.slice(4))];if(x){log("Template: "+x[0]);void runCommand("@all "+x[2]+"(write your topic in Command tab)")}}
+  if(a.startsWith("prompt:")){const x=PROMPTS[Number(a.slice(7))];if(x){log("Prompt library: "+x[0]);void runCommand("@all "+x[1]+"(topic)")}}
+  if(a.startsWith("theme:")){s.theme=a.slice(6);log("Theme: "+s.theme)}
+  if(a==="notiftest"){s.notifs=[new Date().toLocaleTimeString()+" 🔔 Agentverse test notification",...(s.notifs||[])].slice(0,30);try{Notification.requestPermission().then(r=>{if(r==="granted")new Notification("Agentverse",{body:"Test notification"})})}catch{}}
+  if(a==="notifclear")s.notifs=[];
+  if(a==="backupsave"){s.backupEvery=val(p,"#av-backup");s.notifs=[new Date().toLocaleTimeString()+" 💾 Backup schedule: "+s.backupEvery,...(s.notifs||[])];log("Backup schedule: "+s.backupEvery)}
+  if(a.startsWith("skill:")){const id=a.slice(6);s.installed=s.installed||[];s.installed=s.installed.includes(id)?s.installed.filter(x=>x!==id):[...s.installed,id];log("Skill "+id+": "+(s.installed.includes(id)?"installed":"removed"))}
+  if(a==="tournext"){if(tourStep>=TOUR.length-1){s.tourDone=true;tourStep=0}else tourStep++}
+  if(a==="tourrestart"){tourStep=0;s.tourDone=false}
   save();render();
 }
 export function initAgentverse(){if(document.body)render();else document.addEventListener("DOMContentLoaded",render)}
+document.addEventListener("keydown",(e)=>{
+  if(e.key==="Escape"&&open){open=false;render();return}
+  if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==="s"){s.agentAccess="off";s.computer="off";log("STOP shortcut - all agents OFF");save();render();return}
+  if(!e.altKey)return;
+  const tabs=["unified","office","command","voice","meeting","company","spaces","computer","roadmap","studio"];
+  const n=Number(e.key); if(n>=1&&n<=9){tab=tabs[n-1];open=true;render();return}
+  const map:Record<string,string>={v:"voice",m:"meeting",o:"office",u:"unified",c:"computer"};
+  const dest=map[e.key.toLowerCase()]; if(dest){tab=dest;open=true;render()}
+});
