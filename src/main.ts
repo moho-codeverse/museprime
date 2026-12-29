@@ -84,6 +84,8 @@ import {
   openPrimeProModal,
   renderPrimeProModals,
 } from "./prime_pro";
+import { initAgentverse } from "./agentverse";
+initAgentverse();
 initPrimeHubState();
 initPrimeProState();
 import {
