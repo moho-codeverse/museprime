@@ -124,3 +124,24 @@ body.av-glass-theme{background:linear-gradient(160deg,#e0f2fe,#fff)!important}
 .av-bar-row{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:5px 0}
 .av-bar-row span{width:130px}.av-bar{flex:1;height:12px;background:#e0f2fe;border-radius:99px;overflow:hidden}
 .av-bar i{display:block;height:100%;background:linear-gradient(90deg,#0284c7,#38bdf8);border-radius:99px;transition:width .4s}
+
+/* Team workspace: MultiMuse-inspired layout, sky-white original theme */
+.av-team{display:grid;grid-template-columns:150px 1fr;gap:10px}
+.av-team-side{display:flex;flex-direction:column;gap:5px;background:linear-gradient(180deg,#e0f2fe,#fff);border:1.5px solid #bae6fd;border-radius:18px;padding:10px}
+.av-team-side b{font-size:10.5px;letter-spacing:.08em;color:#0369a1;margin-top:6px}
+.av-team-menu{display:flex!important;justify-content:space-between;align-items:center;background:#fff!important;color:#075985!important;border:1px solid #bae6fd!important;text-align:left;font-size:12px;padding:8px 9px!important;margin:0!important}
+.av-team-menu em,.av-slot em{font-style:normal;background:#e0f2fe;border-radius:99px;padding:1px 7px;font-size:11px}
+.av-team-on{background:linear-gradient(135deg,#0284c7,#38bdf8)!important;color:#fff!important}
+.av-slot{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#075985;background:#fff;border:1px solid #e0f2fe;border-radius:11px;padding:5px 7px}
+.av-slot em{margin-left:auto}
+.av-slot-badge{width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:900;background:linear-gradient(135deg,#0284c7,#7dd3fc);flex:none}
+.av-bcast{background:linear-gradient(135deg,#0284c7,#38bdf8)!important;padding:12px!important;margin-top:8px!important}
+.av-team-main{min-width:0}.av-team-main h4{color:#0369a1;margin:2px 0 10px}
+.av-team-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px}
+.av-team-stats div{background:linear-gradient(160deg,#f0f9ff,#fff);border:1.5px solid #bae6fd;border-radius:14px;padding:9px;font-size:11.5px;color:#0369a1}
+.av-team-stats b{display:block;font-size:21px;color:#075985}
+.av-team-grid{display:grid;grid-template-columns:1fr;gap:9px}
+.av-team-card{background:linear-gradient(160deg,#fff,#f0f9ff);border:1.5px solid #bae6fd;border-radius:16px;padding:11px;font-size:12.5px;margin:7px 0}
+.av-slot-head{display:flex;align-items:center;gap:8px}.av-chip{margin-left:auto;background:#dcfce7;color:#166534;border-radius:99px;padding:2px 9px;font-size:11px;font-weight:800}
+.av-pixel{width:100%;border:2px solid #7dd3fc;border-radius:16px;cursor:crosshair;background:#e0f2fe}
+@media(max-width:560px){.av-team{grid-template-columns:118px 1fr}.av-team-stats{grid-template-columns:1fr 1fr}}

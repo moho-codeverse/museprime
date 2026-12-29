@@ -4,9 +4,9 @@ import "./agentverse.css";
    sessionStorage, never in code. No account automation is added here. */
 type Worker={name:string;role:string;goal:string;backstory:string;voice:string;manager:string;budget:number;spent:number;status:string;character?:string;zone?:string};
 type Item={title:string;body:string;tag:string};
-type State={lang:"en"|"bn";glass:boolean;workers:Worker[];spaces:Item[];notes:Item[];tasks:string[];approvals:string[];log:string[];transcript:string[];computer:string;agentAccess:string;allowlist:string;engine:string;autoSend:boolean;voiceLang:string;voicePreset:string;caps:Record<string,string>;night:boolean;theme:string;notifs:string[];backupEvery:string;installed:string[];tourDone:boolean};
+type State={lang:"en"|"bn";glass:boolean;workers:Worker[];spaces:Item[];notes:Item[];tasks:string[];approvals:string[];log:string[];transcript:string[];computer:string;agentAccess:string;allowlist:string;engine:string;autoSend:boolean;voiceLang:string;voicePreset:string;caps:Record<string,string>;night:boolean;theme:string;notifs:string[];backupEvery:string;installed:string[];tourDone:boolean;usage:Record<string,number>;stock:Item[];publishQ:string[];talk:string[];tgChat:string;tgOn:boolean};
 const KEY="agentverse_contrib_v1";
-const def:State={lang:"en",glass:true,workers:[],spaces:[],notes:[],tasks:[],approvals:[],log:[],transcript:[],computer:"single",agentAccess:"single",allowlist:"",engine:"local",autoSend:false,voiceLang:"bn-en-mix",voicePreset:"local-kokoro-local",caps:{},night:false,theme:"sky",notifs:[],backupEvery:"weekly",installed:[],tourDone:false};
+const def:State={lang:"en",glass:true,workers:[],spaces:[],notes:[],tasks:[],approvals:[],log:[],transcript:[],computer:"single",agentAccess:"single",allowlist:"",engine:"local",autoSend:false,voiceLang:"bn-en-mix",voicePreset:"local-kokoro-local",caps:{},night:false,theme:"sky",notifs:[],backupEvery:"weekly",installed:[],tourDone:false,usage:{},stock:[],publishQ:[],talk:[],tgChat:"",tgOn:false};
 let s:State={...def}; try{s={...def,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch{}
 const save=()=>localStorage.setItem(KEY,JSON.stringify(s));
 const esc=(v:string)=>v.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
@@ -279,11 +279,11 @@ const MARKET:[string,string,string,string][]=[
  ["video-studio","🎬 Video Studio Skill","Script/scene/subtitle","template"],
  ["business","💼 Business Skill","Plan/cost/marketing","template"]];
 const TOUR=["1️⃣ Office tab: worker add করো, character + zone বেছে নাও","2️⃣ Voice tab: Bangla+English mix dictation, push-to-talk","3️⃣ Meeting tab: voice call, প্রত্যেক agent নিজের voice","4️⃣ Unified tab: এক লেখা, সব AI mode","5️⃣ Computer tab: All Agents access + STOP","6️⃣ Roadmap/Studio: templates, prompts, analytics, backup"];
-let tourStep=0;
+let tourStep=0,teamSec="monitor",pixelTool="desk";const PIXELS:Record<string,string>={};
 function studioHtml():string{
  const counts=[["Workers",s.workers.length],["Notes/Spaces",s.notes.length+s.spaces.length],["Tasks",s.tasks.length],["Approvals pending",s.approvals.length],["Transcript lines",s.transcript.length],["Log entries",s.log.length],["Installed skills",(s.installed||[]).length],["Notifications",(s.notifs||[]).length]];
  const max=Math.max(1,...counts.map(c=>c[1] as number));
- return `<h4>🎨 Templates Gallery</h4><div class="av-uni-grid">${TEMPLATES.map((x,i)=>`<div class="av-uni-card"><b>${x[0]}</b><span>${x[1]}</span><button data-a="tpl:${i}">Use template</button></div>`).join("")}</div>
+ return `${pixelHtml()}<h4>🎨 Templates Gallery</h4><div class="av-uni-grid">${TEMPLATES.map((x,i)=>`<div class="av-uni-card"><b>${x[0]}</b><span>${x[1]}</span><button data-a="tpl:${i}">Use template</button></div>`).join("")}</div>
  <h4>📖 Prompt Library</h4>${PROMPTS.map((x,i)=>`<div class="av-engine-card"><b>${x[0]}</b><br><span>${esc(x[1].trim())}</span><br><button data-a="prompt:${i}" class="alt">▶ Run @all</button></div>`).join("")}
  <h4>⌨ Shortcut Keys</h4><div class="av-log">Alt+1..9 tab switch · Alt+V voice tab · Alt+M meeting · Alt+O office · Esc close panel · Ctrl+Shift+S STOP agents</div>
  <h4>🎨 Theme Variants</h4><div class="av-seg">${THEMES.map(x=>`<button data-a="theme:${x[0]}" class="${s.theme===x[0]?"av-seg-on":"alt"}">${x[1]}</button>`).join("")}</div>
@@ -300,6 +300,54 @@ function studioHtml():string{
  ${s.tourDone?"<span>✅ Tour done</span>":""}</div>`;
 }
 
+
+/* MultiMuseAI-inspired Team layout (original code, sky-white Agentverse theme):
+   left sidebar menu+counts, account slots, broadcast bottom, monitor cards. */
+function teamHtml():string{
+ const accs=accounts();const slots=accs.length?accs.map(a=>a.alias):s.workers.map(w=>w.name);
+ const menu:[string,string,number][]=[["monitor","📊 Monitor",slots.length],["session","💾 Session & RAM",slots.length],["talk","💬 Muse Talk",(s.talk||[]).length],["telegram","✈ Telegram Group",s.tgOn?1:0],["stock","📦 Content Stock",(s.stock||[]).length],["publish","📱 Publish Social",(s.publishQ||[]).length],["skills","🧩 Skill List",(s.installed||[]).length],["approval","✅ Approval",s.approvals.length],["stats","📈 Team Statistics",s.workers.length],["vpn","🌐 VPN & IP Check",0]];
+ const usageCard=(name:string)=>{const u=(s.usage||{})[name]||0;return `<div class="av-team-card"><div class="av-slot-head"><span class="av-slot-badge">${esc(name.slice(0,2).toUpperCase())}</span><b>${esc(name)}</b><span class="av-chip">${u>=85?"⚠ Limit":u>0?"Ready":"Idle"}</span></div>
+  <div class="av-bar-row"><span>Usage</span><div class="av-bar"><i style="width:${u}%;${u>=85?"background:linear-gradient(90deg,#dc2626,#f59e0b)":""}"></i></div><b>${u}%</b></div>
+  <small>${L("Manual edit - not scraped from account","Manual edit - account থেকে scrape না")}</small><br>
+  <input class="av-usage-in" data-name="${esc(name)}" type="number" min="0" max="100" value="${u}" style="width:80px;display:inline-block"><button data-a="usage:${esc(name)}" class="alt">Edit quota</button></div>`};
+ let main="";
+ if(teamSec==="monitor")main=`<h4>📊 ${L("Monitor Usage & Account Status","Monitor Usage ও Account Status")}</h4>
+  <div class="av-team-stats"><div>Total<br><b>${slots.length}</b></div><div>Workers<br><b>${s.workers.length}</b></div><div>Approvals<br><b>${s.approvals.length}</b></div><div>⚠ Limit ≥85%<br><b>${slots.filter(n=>((s.usage||{})[n]||0)>=85).length}</b></div></div>
+  <div class="av-team-grid">${slots.map(usageCard).join("")||"<p>Add worker / connect account first.</p>"}</div>`;
+ else if(teamSec==="session")main=`<h4>💾 Session & RAM</h4>${slots.map((n,i)=>`<div class="av-team-card"><b>${esc(n)}</b> · ${i<4?"🟢 Active session":"💤 Sleep (save RAM)"}<br><small>Local list only; real RAM needs desktop backend.</small></div>`).join("")||"-"}`;
+ else if(teamSec==="talk")main=`<h4>💬 Muse Talk Room</h4><div class="av-log">${esc((s.talk||[]).join("\n")||"-")}</div><input id="av-talk" placeholder="@Name message"><button data-a="talksend">Send to room + @all</button>`;
+ else if(teamSec==="telegram")main=`<h4>✈ Telegram Group Bridge</h4><p class="av-voice-note">${L("Your own bot only (BotFather). Token session-only, never saved/exported. No harvesting.","নিজের bot শুধু (BotFather)। Token শুধু session, save/export হবে না। Harvesting না।")}</p>
+  <input id="av-tgtoken" type="password" placeholder="Bot token (session only)"><input id="av-tgchat" placeholder="Group Chat ID" value="${esc(s.tgChat||"")}">
+  <label><input type="checkbox" id="av-tgon" ${s.tgOn?"checked":""} style="width:auto"> Bridge ON</label><br><button data-a="tgsave">Save settings</button>
+  <div class="av-log">@name = one agent · @all = everyone · /diskusi topic = debate · /estafet = relay chain</div>`;
+ else if(teamSec==="stock")main=`<h4>📦 Content Stock</h4><input id="av-stock" placeholder="Content title / link"><button data-a="stockadd">Add stock</button><div class="av-log">${(s.stock||[]).map(x=>esc(x.title)).join("\n")||"-"}</div>`;
+ else if(teamSec==="publish")main=`<h4>📱 Publish Social Queue</h4><input id="av-pub" placeholder="Post caption"><button data-a="pubadd">Add to queue</button><div class="av-log">${esc((s.publishQ||[]).join("\n")||"-")}</div><p class="av-voice-note">Queue local; publish needs your click on each platform.</p>`;
+ else if(teamSec==="skills")main=`<h4>🧩 Skill List</h4>${MARKET.map(m=>`<div class="av-team-card"><b>${m[1]}</b> · ${(s.installed||[]).includes(m[0])?"✅ Installed":"Not installed"}<br><button data-a="skill:${m[0]}" class="alt">Toggle</button></div>`).join("")}`;
+ else if(teamSec==="approval")main=`<h4>✅ Approval Inbox (${s.approvals.length})</h4><div class="av-log">${esc(s.approvals.join("\n")||"-")}</div><button data-a="approve">Approve next</button>`;
+ else if(teamSec==="stats")main=`<h4>📈 Team Statistics</h4><div class="av-team-stats"><div>Workers<b>${s.workers.length}</b></div><div>Tasks<b>${s.tasks.length}</b></div><div>Notes<b>${s.notes.length}</b></div><div>Log<b>${s.log.length}</b></div></div><div class="av-log">${s.workers.map(w=>esc(w.name+" · "+w.role+" · "+w.status)).join("\n")||"-"}</div>`;
+ else main=`<h4>🌐 VPN & IP Check</h4><p class="av-voice-note">${L("Note only: check your own IP/VPN in browser. No per-account proxy automation added.","Note শুধু: নিজের IP/VPN browser-এ check করো। Per-account proxy automation যোগ করা হয়নি।")}</p><button data-a="ipcheck" class="alt">Open IP check</button>`;
+ return `<div class="av-team"><aside class="av-team-side"><b>RUANG KERJA TIM</b>
+  ${menu.map(m=>`<button data-a="team:${m[0]}" class="av-team-menu ${teamSec===m[0]?"av-team-on":""}"><span>${m[1]}</span><em>${m[2]}</em></button>`).join("")}
+  <b>SLOT AKUN</b>${slots.map(n=>`<div class="av-slot"><span class="av-slot-badge">${esc(n.slice(0,2).toUpperCase())}</span>${esc(n)}<em>${(s.usage||{})[n]||0}%</em></div>`).join("")||"<small>-</small>"}
+  <input id="av-bcast" placeholder="Broadcast message"><button data-a="broadcast" class="av-bcast">📣 Broadcast Pesan (@all)</button></aside>
+  <div class="av-team-main">${main}</div></div>`;
+}
+function pixelHtml():string{
+ return `<h4>🎨 Pixel Studio (upgraded)</h4><p class="av-voice-note">${L("Pixel office canvas: pick furniture/avatar, click grid to place, day/night zones, export PNG.","Pixel office canvas: furniture/avatar বেছে grid-এ click করে বসাও, day/night zone, PNG export।")}</p>
+ <div class="av-seg">${[["desk","💻 Desk"],["avatar","🧑 Avatar"],["plant","🌿 Plant"],["sofa","🛋 Sofa"],["board","📊 Board"],["erase","🧽 Erase"]].map(x=>`<button data-a="pixeltool:${x[0]}" class="${pixelTool===x[0]?"av-seg-on":"alt"}">${x[1]}</button>`).join("")}</div>
+ <canvas id="av-pixel" width="384" height="256" class="av-pixel"></canvas><br>
+ <button data-a="daynight" class="alt">${s.night?"☀ Day":"🌙 Night"}</button><button data-a="pixelpng" class="alt">⬇ Export PNG</button><button data-a="pixelclear" class="alt">Clear</button>`;
+}
+function drawPixel(){
+ const cv=document.querySelector<HTMLCanvasElement>("#av-pixel");if(!cv)return;const g=cv.getContext("2d")!;const cell=32;
+ g.fillStyle=s.night?"#164e7e":"#e0f2fe";g.fillRect(0,0,384,256);
+ for(let y=0;y<8;y++)for(let x=0;x<12;x++){g.fillStyle=(x+y)%2?(s.night?"#1e3a5f":"#fff"):(s.night?"#164e7e":"#f0f9ff");g.fillRect(x*cell,y*cell,cell,cell);g.strokeStyle="#bae6fd";g.strokeRect(x*cell,y*cell,cell,cell)}
+ g.font="22px serif";g.textAlign="center";
+ const icons:Record<string,string>={desk:"💻",avatar:"🧑",plant:"🌿",sofa:"🛋",board:"📊"};
+ for(const [k,v] of Object.entries(PIXELS)){const [x,y]=k.split(",").map(Number);g.fillText(icons[v]||"•",x*cell+16,y*cell+24)}
+ cv.onclick=(e)=>{const r=cv.getBoundingClientRect();const x=Math.floor((e.clientX-r.left)/r.width*12),y=Math.floor((e.clientY-r.top)/r.height*8);
+  if(pixelTool==="erase")delete PIXELS[x+","+y];else PIXELS[x+","+y]=pixelTool;drawPixel()};
+}
 function render(){
   document.body.classList.toggle("av-glass-theme",s.glass);
   let fab=document.querySelector<HTMLButtonElement>(".av-fab");
@@ -319,7 +367,7 @@ function render(){
    <button data-a="import" class="alt">Import JSON</button>
    <span>${bridge?L("Bridge: ","Bridge: ")+accounts().length+L(" accounts"," account"):L("Local only","শুধু local")}</span></div>
   ${searchQ?`<div class="av-log">${esc(searchAll(searchQ).join("\n")||L("No matches","কিছু পাওয়া যায়নি"))}</div>`:""}
-  <nav class="av-tabs">${[["unified","🌌 Unified"],["office","🏢 Office"],["command","⌨ Command"],["voice","🎙 Voice"],["meeting","🎧 Meeting"],["company","👥 Company"],["spaces","🗂 Spaces"],["computer","🖥 Computer"],["roadmap","🗺 Roadmap"],["studio","🎨 Studio"]].map(([k,label])=>`<button data-a="tab:${k}" class="${tab===k?"av-tab-on":"alt"}">${label}</button>`).join("")}</nav>
+  <nav class="av-tabs">${[["unified","🌌 Unified"],["office","🏢 Office"],["command","⌨ Command"],["voice","🎙 Voice"],["meeting","🎧 Meeting"],["company","👥 Company"],["team","👨‍👩‍👧 Team"],["spaces","🗂 Spaces"],["computer","🖥 Computer"],["roadmap","🗺 Roadmap"],["studio","🎨 Studio"]].map(([k,label])=>`<button data-a="tab:${k}" class="${tab===k?"av-tab-on":"alt"}">${label}</button>`).join("")}</nav>
   <div class="av-grid">
    <div class="av-card" style="display:${tab==="unified"?"block":"none"}"><h3>🌌 ${L("Agentverse Unified - One App, All AI","Agentverse Unified - এক App, সব AI")}</h3>
     <p class="av-voice-note">${L("Muse + ChatGPT + Grok inspired native modes in one place. Honest label on each card: local template routes to your agents now; live web/image/file needs API/backend.","Muse + ChatGPT + Grok inspired সব mode এক জায়গায়। প্রতিটা card-এ সৎ label: local template এখনই agent-এ যাবে; live web/image/file-এ API/backend লাগবে।")}</p>
@@ -347,6 +395,7 @@ function render(){
     <button data-a="crew" class="alt">${L("Crew sequential","Crew sequential")}</button>
     <button data-a="approve" class="alt">${L("Approval inbox","Approval inbox")} (${s.approvals.length})</button>
     <div class="av-log">${esc(s.tasks.join("\n"))}</div></div>
+   <div class="av-card" style="display:${tab==="team"?"block":"none"}"><h3>👨‍👩‍👧 Team Workspace</h3>${teamHtml()}</div>
    <div class="av-card" style="display:${tab==="spaces"?"block":"none"}"><h3>${L("Spaces / Notes / Trend","Spaces / Notes / Trend")}</h3>
     <input id="av-space" placeholder="https://… link or note title">
     <button data-a="space">${L("Save space/note","Save করো")}</button>
@@ -407,7 +456,7 @@ function render(){
     pop.innerHTML=`<div class="av-wave"><i></i><i></i><i></i><i></i><i></i></div><b>${L("Listening…","শুনছি…")} ${esc(s.voiceLang)}</b><span>${esc(dictation||L("Speak now","এখন বলো"))}</span><button data-stop="1">■ ${L("Stop","বন্ধ")}</button>`;
     pop.querySelector("button")!.onclick=()=>{try{recog?.stop()}catch{} recording=false;render()};
     document.body.appendChild(pop)}
-  p.querySelectorAll<HTMLButtonElement>("button[data-a]").forEach(b=>b.onclick=()=>act(b.dataset.a!,p));
+  drawPixel();p.querySelectorAll<HTMLButtonElement>("button[data-a]").forEach(b=>b.onclick=()=>act(b.dataset.a!,p));
   p.querySelectorAll<HTMLSelectElement>(".av-agent-voice").forEach(sel=>sel.onchange=()=>{
     const i=Number(sel.dataset.i),w=s.workers[i];if(!w)return;w.voice=sel.value;save();
     const preset=presetById(sel.value);log("Agent voice: "+w.name+" → "+preset.group+" · "+preset.voice);render();});
@@ -509,6 +558,18 @@ function act(a:string,p:HTMLElement){
   if(a.startsWith("skill:")){const id=a.slice(6);s.installed=s.installed||[];s.installed=s.installed.includes(id)?s.installed.filter(x=>x!==id):[...s.installed,id];log("Skill "+id+": "+(s.installed.includes(id)?"installed":"removed"))}
   if(a==="tournext"){if(tourStep>=TOUR.length-1){s.tourDone=true;tourStep=0}else tourStep++}
   if(a==="tourrestart"){tourStep=0;s.tourDone=false}
+
+  if(a.startsWith("team:")){teamSec=a.slice(5)}
+  if(a.startsWith("usage:")){const n=a.slice(6);const inp=p.querySelector<HTMLInputElement>(`.av-usage-in[data-name="${CSS.escape(n)}"]`);s.usage={...(s.usage||{}),[n]:Math.max(0,Math.min(100,Number(inp?.value||0)))};log("Usage manual edit: "+n+" "+s.usage[n]+"%")}
+  if(a==="broadcast"){const m=val(p,"#av-bcast");if(m){log("Broadcast @all: "+m);void runCommand("@all "+m)}}
+  if(a==="talksend"){const m=val(p,"#av-talk");if(m){s.talk=[...(s.talk||[]),m];void runCommand(m)}}
+  if(a==="tgsave"){const tok=val(p,"#av-tgtoken");if(tok)sessionStorage.setItem("av_tg_token",tok);s.tgChat=val(p,"#av-tgchat");s.tgOn=!!p.querySelector<HTMLInputElement>("#av-tgon")?.checked;log("Telegram bridge settings saved (token session only)")}
+  if(a==="stockadd"){const m=val(p,"#av-stock");if(m)s.stock=[...(s.stock||[]),{title:m,body:"",tag:"stock"}]}
+  if(a==="pubadd"){const m=val(p,"#av-pub");if(m)s.publishQ=[...(s.publishQ||[]),m]}
+  if(a==="ipcheck")window.open("https://api.ipify.org","_blank");
+  if(a.startsWith("pixeltool:"))pixelTool=a.slice(10);
+  if(a==="pixelclear")Object.keys(PIXELS).forEach(k=>delete PIXELS[k]);
+  if(a==="pixelpng"){const cv=p.querySelector<HTMLCanvasElement>("#av-pixel");if(cv){const l=document.createElement("a");l.href=cv.toDataURL("image/png");l.download="agentverse-pixel-office.png";l.click();log("Pixel Studio PNG exported")}}
   save();render();
 }
 export function initAgentverse(){if(document.body)render();else document.addEventListener("DOMContentLoaded",render)}
