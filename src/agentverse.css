@@ -43,3 +43,13 @@ body.av-glass-theme{background:linear-gradient(160deg,#e0f2fe,#fff)!important}
 .av-ptt:active{transform:scale(.94)}
 .av-card{border-radius:22px}
 @media(max-width:700px){.av-panel{width:100vw;border-radius:0}}
+
+/* Natural voice catalog */
+.av-vlabel{display:block;font-weight:800;color:#0369a1;margin-top:10px;font-size:13px}
+.av-voice-cat{border:1.5px solid #38bdf8!important;background:linear-gradient(180deg,#f0f9ff,#fff)!important;font-weight:600}
+.av-voice-note{font-size:12.5px;line-height:1.55;color:#075985;background:linear-gradient(135deg,#e0f2fe,#fff);border:1px solid #bae6fd;border-radius:14px;padding:9px 11px;margin:6px 0}
+
+/* Local downloadable voice engines */
+.av-local-engines{margin-top:14px}.av-local-engines h4{margin:0 0 8px;color:#0369a1}
+.av-engine-card{background:linear-gradient(135deg,#f0f9ff,#fff);border:1px solid #bae6fd;border-radius:16px;padding:11px 12px;margin:8px 0;font-size:12.5px;line-height:1.6;color:#0f172a}
+.av-engine-card b{color:#075985;font-size:13.5px}

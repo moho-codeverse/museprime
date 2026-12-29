@@ -4,16 +4,93 @@ import "./agentverse.css";
    sessionStorage, never in code. No account automation is added here. */
 type Worker={name:string;role:string;goal:string;backstory:string;voice:string;manager:string;budget:number;spent:number;status:string};
 type Item={title:string;body:string;tag:string};
-type State={lang:"en"|"bn";glass:boolean;workers:Worker[];spaces:Item[];notes:Item[];tasks:string[];approvals:string[];log:string[];transcript:string[];computer:string;allowlist:string;engine:string;autoSend:boolean;voiceLang:string};
+type State={lang:"en"|"bn";glass:boolean;workers:Worker[];spaces:Item[];notes:Item[];tasks:string[];approvals:string[];log:string[];transcript:string[];computer:string;allowlist:string;engine:string;autoSend:boolean;voiceLang:string;voicePreset:string};
 const KEY="agentverse_contrib_v1";
-const def:State={lang:"en",glass:true,workers:[],spaces:[],notes:[],tasks:[],approvals:[],log:[],transcript:[],computer:"single",allowlist:"",engine:"local",autoSend:false,voiceLang:"bn-BD"};
+const def:State={lang:"en",glass:true,workers:[],spaces:[],notes:[],tasks:[],approvals:[],log:[],transcript:[],computer:"single",allowlist:"",engine:"local",autoSend:false,voiceLang:"bn-BD",voicePreset:"openai-marin"};
 let s:State={...def}; try{s={...def,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch{}
 const save=()=>localStorage.setItem(KEY,JSON.stringify(s));
 const esc=(v:string)=>v.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 const L=(en:string,bn:string)=>s.lang==="bn"?bn:en;
 const log=(m:string)=>{s.log.unshift(new Date().toLocaleTimeString()+" "+m);s.log=s.log.slice(0,80);save()};
 let open=true,mini=false,tab="voice",recording=false,meetingOn=false,turn=0,muted=false,rot=-8,zoom=1;
-const engines=["local","meta","elevenlabs","openai","azure","gemini"];
+const engines=["local","meta","elevenlabs","openai","azure","gemini","grok","copilot"];
+/* Natural voice catalog. Cloud voices are key-gated selectors only: selecting
+   one sets engine+voice name for when the user adds their own API key; until
+   then local speechSynthesis speaks with the preset pitch/rate. Grok/Copilot
+   entries are style presets, not copied/cloned voices. */
+type VoicePreset={id:string;group:string;engine:string;voice:string;lang:string;style:string;pitch:number;rate:number};
+const vp=(group:string,engine:string,voice:string,lang:string,style:string,pitch:number,rate:number):VoicePreset=>({id:engine+"-"+voice.toLowerCase().replace(/[^a-z0-9]+/g,"-"),group,engine,voice,lang,style,pitch,rate});
+const VOICES:VoicePreset[]=[
+ vp("Meta Muse Realtime","meta","Muse Natural Warm","BN/HI/EN","warm natural conversation",1,1),
+ vp("Meta Muse Realtime","meta","Muse Natural Bright","BN/HI/EN","bright friendly",1.12,1.02),
+ vp("Meta Muse Realtime","meta","Muse Calm Narrator","BN/HI/EN","calm narration",.9,.94),
+ vp("Meta Muse Realtime","meta","Muse Expressive Friend","BN/HI/EN","expressive, emotional",1.08,1.05),
+ ...[["marin","latest natural, warm (recommended)",1,1],["cedar","latest natural, deep (recommended)",.82,.98],
+ ["alloy","neutral balanced",.95,1],["ash","clear confident",.9,1],["ballad","soft storytelling",1.05,.95],
+ ["coral","bright cheerful",1.15,1.03],["echo","deep calm",.8,.97],["fable","expressive storyteller",1,1],
+ ["nova","energetic friendly",1.18,1.05],["onyx","deep authoritative",.75,.95],["sage","gentle wise",.92,.96],
+ ["shimmer","light bright",1.22,1.02],["verse","poetic expressive",1.02,.97]]
+ .map(([v,st,pi,ra])=>vp("OpenAI / ChatGPT voices","openai",v as string,"BN/HI/EN (multilingual)",st as string,pi as number,ra as number)),
+ vp("ElevenLabs expressive","elevenlabs","Expressive Warm","BN best / HI / EN","highly expressive natural",1.02,1),
+ vp("ElevenLabs expressive","elevenlabs","Storyteller Pro","BN/HI/EN","audiobook narration",.95,.94),
+ vp("ElevenLabs expressive","elevenlabs","Conversational Natural","BN/HI/EN","real conversation feel",1,1.03),
+ vp("ElevenLabs expressive","elevenlabs","Narration Deep","HI/EN","deep documentary",.8,.95),
+ vp("Azure DragonHD","azure","DragonHD Natural Female","BN/HI/EN","HD natural female",1.1,1),
+ vp("Azure DragonHD","azure","DragonHD Natural Male","BN/HI/EN","HD natural male",.85,1),
+ vp("Azure DragonHD","azure","DragonHD Expressive","BN/HI/EN","expressive HD",1.05,1.04),
+ vp("Azure DragonHD","azure","DragonHD Multilingual","BN/HI/EN","language switching",1,1),
+ ...[["Zephyr","bright"],["Puck","upbeat"],["Charon","informative"],["Kore","firm"],["Fenrir","excitable"],
+ ["Leda","youthful"],["Aoede","breezy"],["Callirrhoe","easy-going"],["Umbriel","easy-going deep"],["Algieba","smooth"],
+ ["Despina","smooth soft"],["Achernar","soft"],["Alnilam","firm deep"],["Gacrux","mature"],["Pulcherrima","forward"],
+ ["Sulafat","warm"]].map(([v,st],i)=>vp("Gemini TTS voices","gemini",v,"BN/HI/EN",st+" natural",.85+(i%5)*.09,.96+(i%3)*.03)),
+ vp("Grok-style expressive presets","grok","Ara","EN/HI","warm expressive (Grok-style preset)",1.1,1.02),
+ vp("Grok-style expressive presets","grok","Rex","EN/HI","bold confident (Grok-style preset)",.82,1),
+ vp("Grok-style expressive presets","grok","Sal","EN/HI","smooth relaxed (Grok-style preset)",.95,.98),
+ vp("Grok-style expressive presets","grok","Eve","EN/HI","bright expressive (Grok-style preset)",1.18,1.04),
+ vp("Grok-style expressive presets","grok","Leo","EN/HI","deep charismatic (Grok-style preset)",.78,.97),
+ vp("Copilot-style natural presets","copilot","Copilot Natural Warm","BN/HI/EN","warm assistant (Copilot-style preset)",1.02,1),
+ vp("Copilot-style natural presets","copilot","Copilot Natural Bright","BN/HI/EN","bright assistant (Copilot-style preset)",1.14,1.03),
+ vp("Copilot-style natural presets","copilot","Copilot Calm Guide","BN/HI/EN","calm guide (Copilot-style preset)",.92,.95),
+ vp("Copilot-style natural presets","copilot","Copilot Expressive","BN/HI/EN","expressive assistant (Copilot-style preset)",1.08,1.05),
+ vp("Local device voices","local","Local System Voice","device BN/HI/EN","offline, no key",1,1),
+ vp("Local downloadable engines","local","Piper Local","EN/HI (+many)","offline Piper voice, same for all agents",1,1),
+ vp("Local downloadable engines","local","Kokoro Local","EN/HI","offline Kokoro natural voice, same for all agents",1.05,1),
+ vp("Local downloadable engines","local","MMS Bangla Local","BN","offline MMS Bangla voice, same for all agents",1,.98),
+ vp("Local downloadable engines","local","MMS Hindi Local","HI","offline MMS Hindi voice, same for all agents",1,.98),
+ vp("Local downloadable engines","local","XTTS Local","EN/HI (+clone own voice)","offline XTTS expressive, same for all agents",1,1),
+];
+const presetById=(id:string)=>VOICES.find(v=>v.id===id)||VOICES[4];
+const curPreset=()=>presetById(s.voicePreset);
+function voiceOptions(sel:string):string{
+  const groups=[...new Set(VOICES.map(v=>v.group))];
+  return groups.map(g=>`<optgroup label="${esc(g)}">${VOICES.filter(v=>v.group===g).map(v=>`<option value="${v.id}" ${sel===v.id?"selected":""}>${esc(v.voice)} · ${esc(v.style)} · ${esc(v.lang)}</option>`).join("")}</optgroup>`).join("");
+}
+/* Downloadable open local voice engines: same voice for every agent/model,
+   fully offline, no API key. Proprietary Meta/OpenAI/Grok/Copilot voices
+   cannot be downloaded - they stay cloud/key-gated presets above. */
+type LocalEngine={name:string;kind:string;size:string;ram:string;lang:string;license:string;url:string;setup:string};
+const LOCAL_ENGINES:LocalEngine[]=[
+ {name:"Piper",kind:"TTS (speak)",size:"~60-100 MB per voice",ram:"~200 MB",lang:"EN/HI + 30 languages",license:"MIT, free",url:"https://github.com/rhasspy/piper",setup:"Download piper release + a voice .onnx from huggingface.co/rhasspy/piper-voices, put both in one folder, select Piper Local above."},
+ {name:"Kokoro-82M",kind:"TTS (speak, natural)",size:"~330 MB model",ram:"~1 GB",lang:"EN/HI + more",license:"Apache-2.0, free",url:"https://huggingface.co/hexgrad/Kokoro-82M",setup:"Download Kokoro-82M model, run with kokoro python package or ONNX build, select Kokoro Local above."},
+ {name:"Whisper.cpp",kind:"STT (listen / voice command)",size:"tiny 75 MB / base 142 MB / small 466 MB",ram:"~500 MB-1 GB",lang:"BN/HI/EN recognition",license:"MIT, free",url:"https://github.com/ggerganov/whisper.cpp",setup:"Download whisper.cpp release + ggml model (small = best Bangla), mic command works offline."},
+ {name:"MMS TTS (Meta open)",kind:"TTS (speak)",size:"~145 MB per language",ram:"~500 MB",lang:"BN (mms-tts-ben) / HI (mms-tts-hin) / EN",license:"CC-BY-NC, research/personal",url:"https://huggingface.co/facebook/mms-tts-ben",setup:"Download facebook/mms-tts-ben for Bangla, mms-tts-hin for Hindi, run via transformers/ONNX, select MMS Local above."},
+ {name:"Coqui XTTS v2",kind:"TTS expressive + own-voice clone",size:"~1.8 GB model",ram:"~4 GB (GPU better)",lang:"EN/HI + 15 languages",license:"CPML, non-commercial only",url:"https://huggingface.co/coqui/XTTS-v2",setup:"Download XTTS-v2, install coqui TTS package; clone only your own voice with permission. Heavy on 8GB laptop."},
+];
+function localEnginesHtml():string{
+  return `<div class="av-local-engines"><h4>⬇ ${L("Local Voice Engines (downloadable, offline)","Local Voice Engine (download, offline)")}</h4>
+  <p class="av-voice-note">${L("Meta / OpenAI / Grok / Copilot proprietary voices cannot be downloaded. These open models download once and give the SAME voice to every agent/model, offline, no key.","Meta / OpenAI / Grok / Copilot-এর proprietary voice download করা যায় না। এই open model একবার download করলেই সব agent/model-এ একই voice, offline, key ছাড়া।")}</p>
+  ${LOCAL_ENGINES.map((e,i)=>`<div class="av-engine-card"><b>${esc(e.name)}</b> · ${esc(e.kind)}<br>
+   📦 ${esc(e.size)} · RAM ${esc(e.ram)} · 🌐 ${esc(e.lang)}<br>⚖ ${esc(e.license)}<br>
+   <span>${esc(e.setup)}</span><br>
+   <button data-a="dlengine:${i}" class="alt">⬇ ${L("Official download","Official download")}</button></div>`).join("")}</div>`;
+}
+function voiceCatalogHtml(id:string):string{
+  const c=curPreset();
+  return `<label class="av-vlabel">${L("Natural voice catalog","Natural voice catalog")} (${VOICES.length})</label>
+  <select id="${id}" class="av-voice-cat">${voiceOptions(s.voicePreset)}</select>
+  <div class="av-voice-note">🎧 <b>${esc(c.group)} · ${esc(c.voice)}</b> — ${esc(c.style)} · ${esc(c.lang)}<br>${c.engine==="local"?L("Local voice, no key needed.","Local voice, key লাগবে না।"):L("Cloud voice: add your own API key above; until then local voice speaks with this preset style.","Cloud voice: উপরে নিজের API key দাও; ততক্ষণ local voice এই preset style-এ বলবে।")}</div>
+  <button data-a="vpreview" class="alt">▶ ${L("Preview voice","Voice শোনো")}</button>`;
+}
 /* Upstream bridge: main.ts registers real MusePrime hooks (accounts snapshot,
    send_direct_message native send, broadcast draft+tab, upsert_note). Until
    registered (e.g. plain web preview) panel stays local-first. */
@@ -53,8 +130,10 @@ async function runCommand(cmd:string){
   log(route(cmd)+" :: "+cmd);
 }
 function speak(text:string,voiceName=""){
-  const u=new SpeechSynthesisUtterance(text);u.lang=s.voiceLang;
-  const vs=speechSynthesis.getVoices();const v=vs.find(x=>x.name===voiceName)||vs.find(x=>x.lang.startsWith(s.voiceLang.slice(0,2)));
+  const preset=VOICES.find(v=>v.id===voiceName||v.voice.toLowerCase()===voiceName.toLowerCase())||curPreset();
+  const u=new SpeechSynthesisUtterance(text);u.lang=s.voiceLang;u.pitch=preset.pitch;u.rate=preset.rate;
+  const vs=speechSynthesis.getVoices();
+  const v=vs.find(x=>x.name===voiceName)||vs.find(x=>x.name.toLowerCase().includes(preset.voice.toLowerCase()))||vs.find(x=>x.lang.startsWith(s.voiceLang.slice(0,2)));
   if(v)u.voice=v;speechSynthesis.speak(u);
 }
 function route(cmd:string):string{
@@ -111,12 +190,14 @@ function render(){
    <div class="av-card" style="display:${tab==="voice"?"block":"none"}"><h3>${L("Voice Command","Voice Command")} ${recording?'<span class="av-rec">● REC</span>':""}</h3>
     <select id="av-vlang">${["bn-BD","hi-IN","en-US"].map(x=>`<option ${s.voiceLang===x?"selected":""}>${x}</option>`).join("")}</select>
     <select id="av-engine">${engines.map(x=>`<option ${s.engine===x?"selected":""}>${x}</option>`).join("")}</select>
+    ${voiceCatalogHtml("av-voice-preset")}${localEnginesHtml()}
     <input id="av-vkey" type="password" placeholder="${L("Voice API key (session only)","Voice API key (শুধু session)")}">
     <textarea id="av-voice" rows="2">${esc(dictation)}</textarea><textarea hidden placeholder="${L("Dictation appears here, edit before send","Dictation এখানে আসবে, পাঠানোর আগে edit করো")}"></textarea>
     <label><input type="checkbox" id="av-auto" ${s.autoSend?"checked":""} style="width:auto"> Auto-send</label><br>
     <button data-a="ptt" class="av-ptt">🎙<br>Push-to-talk</button><button data-a="vsend" class="alt">${L("Send voice text","Voice text পাঠাও")}</button>
     <button data-a="speak" class="alt">${L("Speak reply","উত্তর শোনাও")}</button></div>
    <div class="av-card" style="display:${tab==="meeting"?"block":"none"}"><h3>${L("Voice Meeting","Voice Meeting")} ${meetingOn?"●":""}</h3>
+    ${voiceCatalogHtml("av-meet-preset")}
     <div class="av-log">${esc(s.transcript.join("\n"))}</div>
     <button data-a="meet">${meetingOn?L("Stop meeting","Meeting বন্ধ"):L("Start meeting","Meeting শুরু")}</button>
     <button data-a="next" class="alt">${L("Next turn","পরের turn")}</button>
@@ -137,6 +218,9 @@ function render(){
     pop.querySelector("button")!.onclick=()=>{try{recog?.stop()}catch{} recording=false;render()};
     document.body.appendChild(pop)}
   p.querySelectorAll<HTMLButtonElement>("button[data-a]").forEach(b=>b.onclick=()=>act(b.dataset.a!,p));
+  p.querySelectorAll<HTMLSelectElement>(".av-voice-cat").forEach(sel=>sel.onchange=()=>{
+    const preset=presetById(sel.value);s.voicePreset=preset.id;s.engine=preset.engine;save();
+    log("Voice preset: "+preset.group+" · "+preset.voice+" ("+preset.engine+")");render();});
 }
 function searchAll(q:string):string[]{
   const n=q.toLowerCase(),hit=(x:string)=>x.toLowerCase().includes(n),out:string[]=[];
@@ -176,6 +260,7 @@ function act(a:string,p:HTMLElement){
   if(a==="approve"){const x=s.approvals.shift();if(x)log("Approved: "+x)}
   if(a==="space"){const x=val(p,"#av-space");if(x)(/^https?:/.test(x)?s.spaces:s.notes).push({title:x,body:"",tag:""})}
   if(a==="trend")window.open("https://trends.google.com/trending?geo=BD","_blank");
+  if(a.startsWith("dlengine:")){const e=LOCAL_ENGINES[Number(a.slice(9))];if(e){window.open(e.url,"_blank");log("Local engine download opened: "+e.name)}}
   if(a==="ptt"){const SR=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;
     s.voiceLang=val(p,"#av-vlang")||s.voiceLang;s.engine=val(p,"#av-engine")||s.engine;
     s.autoSend=!!p.querySelector<HTMLInputElement>("#av-auto")?.checked;
@@ -193,6 +278,7 @@ function act(a:string,p:HTMLElement){
     const k=val(p,"#av-vkey");if(k)sessionStorage.setItem("av_voice_key",k);
     const t=val(p,"#av-voice");void runCommand(t)}
   if(a==="speak")speak(s.log[0]||"Ready");
+  if(a==="vpreview"){const c=curPreset();speak(s.lang==="bn"?"আসসালামু আলাইকুম মোহো, আমি "+c.voice+", তোমার Agentverse voice।":"Hello Moho, I am "+c.voice+", your Agentverse voice. This is my natural expression style.",c.id)}
   if(a==="meet"){meetingOn=!meetingOn;if(meetingOn)s.transcript.push("Meeting started")}
   if(a==="next"&&meetingOn&&s.workers.length){const w=s.workers[turn++%s.workers.length];const line=w.name+": "+(w.role||"ready");s.transcript.push(line);if(!muted)speak(line,w.voice)}
   if(a==="mute")muted=!muted; if(a==="interrupt")speechSynthesis.cancel();
