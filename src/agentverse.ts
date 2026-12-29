@@ -21,7 +21,7 @@ export type AvAccount={alias:string;providerId:string;uuid:string;native:boolean
 export type AvBridge={listAccounts:()=>AvAccount[];sendNative:(providerId:string,uuid:string,prompt:string)=>Promise<string>;openBroadcast:(prompt:string)=>void;saveNote:(title:string,content:string)=>Promise<void>|void;toast?:(text:string)=>void};
 let bridge:AvBridge|null=null;
 export function registerAgentverseBridge(b:AvBridge){bridge=b;log("Upstream bridge connected: "+b.listAccounts().length+" accounts")}
-let lastReply="",searchQ="";
+let lastReply="",searchQ="",dictation="",recog:any=null;
 const accounts=():AvAccount[]=>{try{return bridge?.listAccounts()||[]}catch{return[]}};
 const matchAccount=(name:string)=>accounts().find(a=>a.alias.toLowerCase()===name.toLowerCase())||accounts().find(a=>a.alias.toLowerCase().includes(name.toLowerCase()));
 async function sendTo(acc:AvAccount,prompt:string):Promise<string>{
@@ -88,7 +88,7 @@ function render(){
    <div class="av-card"><h3>${L("Office / HQ","Office / HQ")}</h3>
     <div class="av-office"><div class="av-island" style="--av-rot:${rot}deg;--av-zoom:${zoom}">${desks}</div></div>
     <button data-a="rot" class="alt">⟳ Orbit</button><button data-a="zin" class="alt">Zoom +</button><button data-a="zout" class="alt">Zoom −</button>
-    <input id="av-wname" placeholder="Worker name"><input id="av-wrole" placeholder="Role / goal">
+    <input id="av-wname" placeholder="Worker name"><input id="av-wrole" placeholder="Role / goal"><input id="av-wvoice" placeholder="Per-agent voice name (optional)">
     <button data-a="addw">${L("Add worker","Worker add")}</button></div>
    <div class="av-card"><h3>${L("Command Chat","Command Chat")}</h3>
     <textarea id="av-cmd" rows="3" placeholder="@Name task · @all task · @A then @B task"></textarea>
@@ -111,7 +111,7 @@ function render(){
     <select id="av-vlang">${["bn-BD","hi-IN","en-US"].map(x=>`<option ${s.voiceLang===x?"selected":""}>${x}</option>`).join("")}</select>
     <select id="av-engine">${engines.map(x=>`<option ${s.engine===x?"selected":""}>${x}</option>`).join("")}</select>
     <input id="av-vkey" type="password" placeholder="${L("Voice API key (session only)","Voice API key (শুধু session)")}">
-    <textarea id="av-voice" rows="2" placeholder="${L("Dictation appears here, edit before send","Dictation এখানে আসবে, পাঠানোর আগে edit করো")}"></textarea>
+    <textarea id="av-voice" rows="2">${esc(dictation)}</textarea><textarea hidden placeholder="${L("Dictation appears here, edit before send","Dictation এখানে আসবে, পাঠানোর আগে edit করো")}"></textarea>
     <label><input type="checkbox" id="av-auto" ${s.autoSend?"checked":""} style="width:auto"> Auto-send</label><br>
     <button data-a="ptt">🎙 Push-to-talk</button><button data-a="vsend" class="alt">${L("Send voice text","Voice text পাঠাও")}</button>
     <button data-a="speak" class="alt">${L("Speak reply","উত্তর শোনাও")}</button></div>
@@ -130,6 +130,11 @@ function render(){
     <p>${L("Nothing uploads without your permission. Delete/send/pay always confirm.","Permission ছাড়া কিছু upload হবে না। Delete/send/pay সবসময় confirm।")}</p></div>
   </div>`;
   document.body.appendChild(p);
+  document.querySelector(".av-voice-pop")?.remove();
+  if(recording){const pop=document.createElement("div");pop.className="av-voice-pop";
+    pop.innerHTML=`<div class="av-wave"><i></i><i></i><i></i><i></i><i></i></div><b>${L("Listening…","শুনছি…")} ${esc(s.voiceLang)}</b><span>${esc(dictation||L("Speak now","এখন বলো"))}</span><button data-stop="1">■ ${L("Stop","বন্ধ")}</button>`;
+    pop.querySelector("button")!.onclick=()=>{try{recog?.stop()}catch{} recording=false;render()};
+    document.body.appendChild(pop)}
   p.querySelectorAll<HTMLButtonElement>("button[data-a]").forEach(b=>b.onclick=()=>act(b.dataset.a!,p));
 }
 function searchAll(q:string):string[]{
@@ -146,7 +151,7 @@ function act(a:string,p:HTMLElement){
   if(a==="close")open=false; if(a==="mini")mini=!mini;
   if(a==="lang")s.lang=s.lang==="en"?"bn":"en"; if(a==="glass")s.glass=!s.glass;
   if(a==="rot")rot+=15; if(a==="zin")zoom=Math.min(1.6,zoom+.1); if(a==="zout")zoom=Math.max(.6,zoom-.1);
-  if(a==="addw"){const n=val(p,"#av-wname");if(n)s.workers.push({name:n,role:val(p,"#av-wrole"),goal:"",backstory:"",voice:"",manager:"",budget:100,spent:0,status:"Ready"});log("Worker added: "+n)}
+  if(a==="addw"){const n=val(p,"#av-wname");if(n)s.workers.push({name:n,role:val(p,"#av-wrole"),goal:"",backstory:"",voice:val(p,"#av-wvoice"),manager:"",budget:100,spent:0,status:"Ready"});log("Worker added: "+n)}
   if(a==="search")searchQ=val(p,"#av-search");
   if(a==="export"){const blob=new Blob([JSON.stringify({...s,exportedAt:new Date().toISOString()},null,2)],{type:"application/json"});
     const u=URL.createObjectURL(blob),link=document.createElement("a");link.href=u;link.download="agentverse-backup.json";link.click();URL.revokeObjectURL(u);log("Exported JSON backup")}
@@ -170,10 +175,18 @@ function act(a:string,p:HTMLElement){
   if(a==="space"){const x=val(p,"#av-space");if(x)(/^https?:/.test(x)?s.spaces:s.notes).push({title:x,body:"",tag:""})}
   if(a==="trend")window.open("https://trends.google.com/trending?geo=BD","_blank");
   if(a==="ptt"){const SR=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;
+    s.voiceLang=val(p,"#av-vlang")||s.voiceLang;s.engine=val(p,"#av-engine")||s.engine;
+    s.autoSend=!!p.querySelector<HTMLInputElement>("#av-auto")?.checked;
+    const k=val(p,"#av-vkey");if(k)sessionStorage.setItem("av_voice_key",k);
+    if(recording){try{recog?.stop()}catch{} recording=false;save();render();return}
     if(!SR){log("SpeechRecognition unavailable; use local Whisper engine key route.");}
-    else{const r=new SR();r.lang=val(p,"#av-vlang")||s.voiceLang;recording=true;render();
-      r.onresult=(e:any)=>{const t=e.results[0][0].transcript;recording=false;log(route(t)+" :: "+t);if(s.autoSend)s.approvals.push(t);render()};
-      r.onerror=()=>{recording=false;render()};r.start();return}}
+    else{const r=new SR();recog=r;r.lang=s.voiceLang;r.interimResults=true;r.continuous=false;recording=true;dictation="";save();render();
+      r.onresult=(e:any)=>{let interim="",final="";for(const res of e.results){if(res.isFinal)final+=res[0].transcript;else interim+=res[0].transcript}
+        dictation=(final||interim).trim();
+        if(final){recording=false;log(route(dictation)+" :: "+dictation);
+          if(s.autoSend){s.approvals.push(dictation);void runCommand(dictation)}}
+        render()};
+      r.onerror=()=>{recording=false;render()};r.onend=()=>{if(recording){recording=false;render()}};r.start();return}}
   if(a==="vsend"){s.voiceLang=val(p,"#av-vlang");s.engine=val(p,"#av-engine");s.autoSend=!!p.querySelector<HTMLInputElement>("#av-auto")?.checked;
     const k=val(p,"#av-vkey");if(k)sessionStorage.setItem("av_voice_key",k);
     const t=val(p,"#av-voice");void runCommand(t)}
