@@ -173,7 +173,7 @@ pub async fn run_byok_chat_completion(req: ByokChatRequest) -> Result<ByokChatRe
       .post(&endpoint)
       .header("Content-Type", "application/json")
       .header("HTTP-Referer", "https://github.com/shihabx01/museprime")
-      .header("X-Title", "MusePrime");
+      .header("X-Title", "Agentverse");
     if !api_key.is_empty() {
       builder = builder.bearer_auth(api_key);
     }

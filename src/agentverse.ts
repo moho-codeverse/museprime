@@ -12,7 +12,7 @@ const save=()=>localStorage.setItem(KEY,JSON.stringify(s));
 const esc=(v:string)=>v.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 const L=(en:string,bn:string)=>s.lang==="bn"?bn:en;
 const log=(m:string)=>{s.log.unshift(new Date().toLocaleTimeString()+" "+m);s.log=s.log.slice(0,80);save()};
-let open=false,mini=false,recording=false,meetingOn=false,turn=0,muted=false,rot=-8,zoom=1;
+let open=true,mini=false,recording=false,meetingOn=false,turn=0,muted=false,rot=-8,zoom=1;
 const engines=["local","meta","elevenlabs","openai","azure","gemini"];
 /* Upstream bridge: main.ts registers real MusePrime hooks (accounts snapshot,
    send_direct_message native send, broadcast draft+tab, upsert_note). Until
