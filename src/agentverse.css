@@ -60,3 +60,22 @@ body.av-glass-theme{background:linear-gradient(160deg,#e0f2fe,#fff)!important}
 .av-bundle b{font-size:13.5px}
 .av-bundle button{background:#fff!important;color:#075985!important}
 .av-fit-ok{border:1.5px solid #38bdf8;background:linear-gradient(135deg,#e0f2fe,#fff)}
+
+/* Voice call meeting tiles + all-agents access toggle */
+.av-call-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.av-tile{background:linear-gradient(160deg,#f0f9ff,#fff);border:1.5px solid #bae6fd;border-radius:18px;padding:12px;text-align:center;display:flex;flex-direction:column;gap:4px;align-items:center}
+.av-tile b{color:#075985}.av-tile span{font-size:12px;color:#0369a1}
+.av-tile-avatar{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#fff;background:radial-gradient(circle at 35% 30%,#7dd3fc,#0284c7 75%);box-shadow:0 8px 20px rgba(2,132,199,.35)}
+.av-tile-state{font-weight:700}
+.av-speaking{border-color:#0284c7;box-shadow:0 0 0 3px rgba(56,189,248,.45),0 12px 28px rgba(2,132,199,.3)}
+.av-speaking .av-tile-avatar{animation:avspeaking .7s ease-in-out infinite}
+@keyframes avspeaking{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(56,189,248,.55)}50%{transform:scale(1.09);box-shadow:0 0 0 12px rgba(56,189,248,0)}}
+.av-agent-voice{font-size:12px}
+.av-call-bar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
+.av-startcall{background:linear-gradient(135deg,#16a34a,#22c55e)!important;font-size:15px;padding:12px 20px!important}
+.av-endcall{background:linear-gradient(135deg,#dc2626,#ef4444)!important;font-size:15px;padding:12px 20px!important}
+.av-seg{display:flex;gap:6px;margin:10px 0}
+.av-seg button{flex:1;padding:12px 6px;font-size:14px}
+.av-seg-on{background:linear-gradient(135deg,#0284c7,#38bdf8)!important;color:#fff!important;box-shadow:0 8px 20px rgba(2,132,199,.35)}
+.av-stop{background:#dc2626!important;color:#fff!important;font-weight:900}
+@media(prefers-reduced-motion:reduce){.av-speaking .av-tile-avatar{animation:none}}

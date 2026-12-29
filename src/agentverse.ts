@@ -4,15 +4,15 @@ import "./agentverse.css";
    sessionStorage, never in code. No account automation is added here. */
 type Worker={name:string;role:string;goal:string;backstory:string;voice:string;manager:string;budget:number;spent:number;status:string};
 type Item={title:string;body:string;tag:string};
-type State={lang:"en"|"bn";glass:boolean;workers:Worker[];spaces:Item[];notes:Item[];tasks:string[];approvals:string[];log:string[];transcript:string[];computer:string;allowlist:string;engine:string;autoSend:boolean;voiceLang:string;voicePreset:string};
+type State={lang:"en"|"bn";glass:boolean;workers:Worker[];spaces:Item[];notes:Item[];tasks:string[];approvals:string[];log:string[];transcript:string[];computer:string;agentAccess:string;allowlist:string;engine:string;autoSend:boolean;voiceLang:string;voicePreset:string};
 const KEY="agentverse_contrib_v1";
-const def:State={lang:"en",glass:true,workers:[],spaces:[],notes:[],tasks:[],approvals:[],log:[],transcript:[],computer:"single",allowlist:"",engine:"local",autoSend:false,voiceLang:"bn-BD",voicePreset:"local-kokoro-local"};
+const def:State={lang:"en",glass:true,workers:[],spaces:[],notes:[],tasks:[],approvals:[],log:[],transcript:[],computer:"single",agentAccess:"single",allowlist:"",engine:"local",autoSend:false,voiceLang:"bn-BD",voicePreset:"local-kokoro-local"};
 let s:State={...def}; try{s={...def,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch{}
 const save=()=>localStorage.setItem(KEY,JSON.stringify(s));
 const esc=(v:string)=>v.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 const L=(en:string,bn:string)=>s.lang==="bn"?bn:en;
 const log=(m:string)=>{s.log.unshift(new Date().toLocaleTimeString()+" "+m);s.log=s.log.slice(0,80);save()};
-let open=true,mini=false,tab="voice",recording=false,meetingOn=false,turn=0,muted=false,rot=-8,zoom=1;
+let open=true,mini=false,tab="voice",recording=false,meetingOn=false,turn=0,muted=false,rot=-8,zoom=1,speakingIdx=-1;
 const engines=["local","meta","elevenlabs","openai","azure","gemini","grok","copilot"];
 /* Natural voice catalog. Cloud voices are key-gated selectors only: selecting
    one sets engine+voice name for when the user adds their own API key; until
@@ -166,12 +166,12 @@ async function runCommand(cmd:string){
   }
   log(route(cmd)+" :: "+cmd);
 }
-function speak(text:string,voiceName=""){
+function speak(text:string,voiceName="",onEnd?:()=>void){
   const preset=VOICES.find(v=>v.id===voiceName||v.voice.toLowerCase()===voiceName.toLowerCase())||curPreset();
   const u=new SpeechSynthesisUtterance(text);u.lang=s.voiceLang;u.pitch=preset.pitch;u.rate=preset.rate;
   const vs=speechSynthesis.getVoices();
   const v=vs.find(x=>x.name===voiceName)||vs.find(x=>x.name.toLowerCase().includes(preset.voice.toLowerCase()))||vs.find(x=>x.lang.startsWith(s.voiceLang.slice(0,2)));
-  if(v)u.voice=v;speechSynthesis.speak(u);
+  if(v)u.voice=v;if(onEnd){u.onend=onEnd;u.onerror=onEnd}speechSynthesis.speak(u);
 }
 function route(cmd:string):string{
   const names=s.workers.map(w=>w.name);
@@ -233,20 +233,34 @@ function render(){
     <label><input type="checkbox" id="av-auto" ${s.autoSend?"checked":""} style="width:auto"> Auto-send</label><br>
     <button data-a="ptt" class="av-ptt">🎙<br>Push-to-talk</button><button data-a="vsend" class="alt">${L("Send voice text","Voice text পাঠাও")}</button>
     <button data-a="speak" class="alt">${L("Speak reply","উত্তর শোনাও")}</button></div>
-   <div class="av-card" style="display:${tab==="meeting"?"block":"none"}"><h3>${L("Voice Meeting","Voice Meeting")} ${meetingOn?"●":""}</h3>
-    ${voiceCatalogHtml("av-meet-preset")}
-    <div class="av-log">${esc(s.transcript.join("\n"))}</div>
-    <button data-a="meet">${meetingOn?L("Stop meeting","Meeting বন্ধ"):L("Start meeting","Meeting শুরু")}</button>
-    <button data-a="next" class="alt">${L("Next turn","পরের turn")}</button>
-    <button data-a="mute" class="alt">${muted?"Unmute":"Mute"}</button>
-    <button data-a="interrupt" class="alt">Interrupt</button>
+   <div class="av-card" style="display:${tab==="meeting"?"block":"none"}"><h3>📞 ${L("Audio / Voice Call Meeting","Audio / Voice Call Meeting")} ${meetingOn?'<span class="av-rec">● LIVE</span>':""}</h3>
+    <p class="av-voice-note">${meetingOn?L("In call. Each agent speaks in its own assigned voice. Next turn = next agent speaks.","Call চলছে। প্রত্যেক agent নিজের assigned voice-এ বলবে। Next turn = পরের agent বলবে।"):L("Start the call, then Next turn. Assign a separate natural voice to every agent below.","Call শুরু করো, তারপর Next turn। নিচে প্রত্যেক agent-কে আলাদা natural voice assign করো।")}</p>
+    <div class="av-call-grid">${s.workers.map((w,i)=>`<div class="av-tile ${speakingIdx===i&&meetingOn?"av-speaking":""}">
+      <span class="av-tile-avatar">${esc((w.name||"?").slice(0,1).toUpperCase())}</span>
+      <b>${esc(w.name)}</b><span>${esc(w.role||"Agent")}</span>
+      <span class="av-tile-state">${speakingIdx===i&&meetingOn?"🔊 "+L("Speaking…","বলছে…"):muted?"🔇 Muted":"🎧 "+L("Listening","শুনছে")}</span>
+      <label class="av-vlabel">🎙 ${L("Own voice","নিজের voice")}</label>
+      <select class="av-agent-voice" data-i="${i}">${voiceOptions(w.voice||s.voicePreset)}</select>
+      <button data-a="tilepreview:${i}" class="alt">▶ ${L("Hear voice","Voice শোনো")}</button></div>`).join("")||`<p>${L("No agents yet. Add workers in Office tab first, then each gets its own voice here.","এখনো agent নেই। আগে Office tab-এ worker add করো, তারপর এখানে প্রত্যেকে নিজের voice পাবে।")}</p>`}</div>
+    <div class="av-call-bar">
+    <button data-a="meet" class="${meetingOn?"av-endcall":"av-startcall"}">${meetingOn?"📴 "+L("End call","Call শেষ"):"📞 "+L("Start voice call","Voice call শুরু")}</button>
+    <button data-a="next" class="alt">⏭ ${L("Next turn","পরের turn")}</button>
+    <button data-a="mute" class="alt">${muted?"🔊 Unmute":"🔇 Mute"}</button>
+    <button data-a="interrupt" class="alt">✋ Interrupt</button>
     <button data-a="mnotes" class="alt">${L("Save notes","Notes save")}</button></div>
-   <div class="av-card" style="display:${tab==="computer"?"block":"none"}"><h3>${L("Computer Use Gate","Computer Use Gate")}</h3>
-    <select id="av-comp">${["single","always","off"].map(x=>`<option ${s.computer===x?"selected":""}>${x}</option>`).join("")}</select>
-    <input id="av-allow" placeholder="Allowlist apps, comma separated" value="${esc(s.allowlist)}">
-    <button data-a="comp">${L("Save permission","Permission save")}</button>
-    <button data-a="stop" class="alt">■ STOP</button>
-    <p>${L("Nothing uploads without your permission. Delete/send/pay always confirm.","Permission ছাড়া কিছু upload হবে না। Delete/send/pay সবসময় confirm।")}</p></div>
+    <h4>${L("Transcript","Transcript")}</h4>
+    <div class="av-log">${esc(s.transcript.join("\n")||"-")}</div></div>
+   <div class="av-card" style="display:${tab==="computer"?"block":"none"}"><h3>🖥 ${L("All Agents Agentic Access","সব Agent-এর Agentic Access")}</h3>
+    <p class="av-voice-note">${L("One master toggle applies computer-use access to ALL agents at the same time. Single = ask every time, Always = allowed for allowlisted apps, Off = no agent can use the computer.","একটা master toggle-এ সব agent-এর computer-use access একসাথে। Single = প্রতিবার জিজ্ঞেস, Always = allowlist app-এ allowed, Off = কোনো agent computer use করতে পারবে না।")}</p>
+    <div class="av-seg">${[["single","👆 Single"],["always","✅ Always"],["off","⛔ Off"]].map(([k,label])=>`<button data-a="access:${k}" class="${(s.agentAccess||s.computer)===k?"av-seg-on":"alt"}">${label}</button>`).join("")}</div>
+    <div class="av-log">${s.workers.map(w=>`${esc(w.name)} · computer-use: ${(s.agentAccess||s.computer)==="off"?"⛔ off":(s.agentAccess||s.computer)==="always"?"✅ always (allowlist)":"👆 ask single"}`).join("\n")||L("No agents yet - toggle will apply to every agent you add.","এখনো agent নেই - toggle যোগ করা সব agent-এ apply হবে।")}</div>
+    <label class="av-vlabel">${L("Allowlist apps (comma separated)","Allowlist app (comma দিয়ে)")}</label>
+    <input id="av-allow" placeholder="VS Code, Chrome, File Explorer" value="${esc(s.allowlist)}">
+    <button data-a="comp">${L("Save allowlist","Allowlist save")}</button>
+    <button data-a="stop" class="av-stop">■ STOP ${L("all agents","সব agent")}</button>
+    <p>${L("Nothing uploads without your permission. Delete/send/pay always confirm, even on Always.","Permission ছাড়া কিছু upload হবে না। Always থাকলেও delete/send/pay সবসময় confirm।")}</p>
+    <h4>${L("Access log","Access log")}</h4>
+    <div class="av-log">${esc(s.log.filter(x=>/computer|access|STOP|permission|allowlist/i.test(x)).join("\n")||"-")}</div></div>
   </div>`;
   document.body.appendChild(p);
   document.querySelector(".av-voice-pop")?.remove();
@@ -255,6 +269,9 @@ function render(){
     pop.querySelector("button")!.onclick=()=>{try{recog?.stop()}catch{} recording=false;render()};
     document.body.appendChild(pop)}
   p.querySelectorAll<HTMLButtonElement>("button[data-a]").forEach(b=>b.onclick=()=>act(b.dataset.a!,p));
+  p.querySelectorAll<HTMLSelectElement>(".av-agent-voice").forEach(sel=>sel.onchange=()=>{
+    const i=Number(sel.dataset.i),w=s.workers[i];if(!w)return;w.voice=sel.value;save();
+    const preset=presetById(sel.value);log("Agent voice: "+w.name+" → "+preset.group+" · "+preset.voice);render();});
   p.querySelectorAll<HTMLSelectElement>(".av-voice-cat").forEach(sel=>sel.onchange=()=>{
     const preset=presetById(sel.value);s.voicePreset=preset.id;s.engine=preset.engine;save();
     log("Voice preset: "+preset.group+" · "+preset.voice+" ("+preset.engine+")");render();});
@@ -319,12 +336,21 @@ function act(a:string,p:HTMLElement){
     const t=val(p,"#av-voice");void runCommand(t)}
   if(a==="speak")speak(s.log[0]||"Ready");
   if(a==="vpreview"){const c=curPreset();speak(s.lang==="bn"?"আসসালামু আলাইকুম মোহো, আমি "+c.voice+", তোমার Agentverse voice।":"Hello Moho, I am "+c.voice+", your Agentverse voice. This is my natural expression style.",c.id)}
-  if(a==="meet"){meetingOn=!meetingOn;if(meetingOn)s.transcript.push("Meeting started")}
-  if(a==="next"&&meetingOn&&s.workers.length){const w=s.workers[turn++%s.workers.length];const line=w.name+": "+(w.role||"ready");s.transcript.push(line);if(!muted)speak(line,w.voice)}
-  if(a==="mute")muted=!muted; if(a==="interrupt")speechSynthesis.cancel();
+  if(a.startsWith("access:")){const mode=a.slice(7);s.agentAccess=mode;s.computer=mode;
+    log("All agents agentic access: "+mode.toUpperCase()+" ("+s.workers.length+" agents)")}
+  if(a.startsWith("tilepreview:")){const w=s.workers[Number(a.slice(12))];
+    if(w)speak(s.lang==="bn"?"আসসালামু আলাইকুম মোহো, আমি "+w.name+"। এটা আমার নিজের voice।":"Hello Moho, I am "+w.name+". This is my own voice.",w.voice||s.voicePreset)}
+  if(a==="meet"){meetingOn=!meetingOn;speakingIdx=-1;
+    s.transcript.push(meetingOn?"📞 Voice call started ("+s.workers.length+" agents)":"📴 Voice call ended");
+    if(!meetingOn)speechSynthesis.cancel()}
+  if(a==="next"&&meetingOn&&s.workers.length){const idx=turn++%s.workers.length,w=s.workers[idx];speakingIdx=idx;
+    const line=w.name+": "+(w.role||"ready");s.transcript.push(line);
+    if(!muted){save();render();speak(line,w.voice||s.voicePreset,()=>{speakingIdx=-1;render()});return}}
+  if(a==="mute"){muted=!muted;if(muted){speechSynthesis.cancel();speakingIdx=-1}}
+  if(a==="interrupt"){speechSynthesis.cancel();speakingIdx=-1;s.transcript.push("✋ Interrupted by Moho")}
   if(a==="mnotes"){s.notes.push({title:"Meeting notes "+new Date().toLocaleString(),body:s.transcript.join("\n"),tag:"meeting"});log("Meeting notes saved")}
-  if(a==="comp"){s.computer=val(p,"#av-comp");s.allowlist=val(p,"#av-allow");log("Computer permission: "+s.computer)}
-  if(a==="stop"){meetingOn=false;speechSynthesis.cancel();log("STOP pressed")}
+  if(a==="comp"){s.allowlist=val(p,"#av-allow");log("Computer allowlist saved: "+(s.allowlist||"(empty)")+" · access="+(s.agentAccess||s.computer))}
+  if(a==="stop"){meetingOn=false;speakingIdx=-1;s.agentAccess="off";s.computer="off";speechSynthesis.cancel();log("STOP pressed - all agents computer access OFF, call ended")}
   save();render();
 }
 export function initAgentverse(){if(document.body)render();else document.addEventListener("DOMContentLoaded",render)}
