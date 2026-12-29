@@ -6,7 +6,7 @@ type Worker={name:string;role:string;goal:string;backstory:string;voice:string;m
 type Item={title:string;body:string;tag:string};
 type State={lang:"en"|"bn";glass:boolean;workers:Worker[];spaces:Item[];notes:Item[];tasks:string[];approvals:string[];log:string[];transcript:string[];computer:string;agentAccess:string;allowlist:string;engine:string;autoSend:boolean;voiceLang:string;voicePreset:string};
 const KEY="agentverse_contrib_v1";
-const def:State={lang:"en",glass:true,workers:[],spaces:[],notes:[],tasks:[],approvals:[],log:[],transcript:[],computer:"single",agentAccess:"single",allowlist:"",engine:"local",autoSend:false,voiceLang:"bn-BD",voicePreset:"local-kokoro-local"};
+const def:State={lang:"en",glass:true,workers:[],spaces:[],notes:[],tasks:[],approvals:[],log:[],transcript:[],computer:"single",agentAccess:"single",allowlist:"",engine:"local",autoSend:false,voiceLang:"bn-en-mix",voicePreset:"local-kokoro-local"};
 let s:State={...def}; try{s={...def,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch{}
 const save=()=>localStorage.setItem(KEY,JSON.stringify(s));
 const esc=(v:string)=>v.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
@@ -135,6 +135,8 @@ export type AvAccount={alias:string;providerId:string;uuid:string;native:boolean
 export type AvBridge={listAccounts:()=>AvAccount[];sendNative:(providerId:string,uuid:string,prompt:string)=>Promise<string>;openBroadcast:(prompt:string)=>void;saveNote:(title:string,content:string)=>Promise<void>|void;toast?:(text:string)=>void};
 let bridge:AvBridge|null=null;
 export function registerAgentverseBridge(b:AvBridge){bridge=b;log("Upstream bridge connected: "+b.listAccounts().length+" accounts")}
+const TECH_WORDS:Record<string,string>={"কোড":"code","ফাইল":"file","ডাউনলোড":"download","মিটিং":"meeting","এজেন্ট":"agent","কম্পিউটার":"computer","ভয়েস":"voice","কমান্ড":"command","আপডেট":"update","বিল্ড":"build","রিপোর্ট":"report","সেটআপ":"setup","প্রজেক্ট":"project","গিটহাব":"GitHub","ফুল স্টপ":".","কমা":",","নিউ লাইন":"\n"};
+function fixMix(text:string){let out=text;for(const [bn,en] of Object.entries(TECH_WORDS))out=out.split(bn).join(en);return out.replace(/\s+([.,])/g,"$1").trim()}
 let lastReply="",searchQ="",dictation="",recog:any=null;
 const accounts=():AvAccount[]=>{try{return bridge?.listAccounts()||[]}catch{return[]}};
 const matchAccount=(name:string)=>accounts().find(a=>a.alias.toLowerCase()===name.toLowerCase())||accounts().find(a=>a.alias.toLowerCase().includes(name.toLowerCase()));
@@ -225,7 +227,9 @@ function render(){
     <button data-a="trend" class="alt">Google Trends</button>
     <div class="av-log">${s.spaces.concat(s.notes).map(x=>esc(x.title)).join("\n")}</div></div>
    <div class="av-card" style="display:${tab==="voice"?"block":"none"}"><h3>${L("Voice Command","Voice Command")} ${recording?'<span class="av-rec">● REC</span>':""}</h3>
-    <select id="av-vlang">${["bn-BD","hi-IN","en-US"].map(x=>`<option ${s.voiceLang===x?"selected":""}>${x}</option>`).join("")}</select>
+    <select id="av-vlang">${[["bn-en-mix","🇧🇩 Bangla + English Mix (best for Moho)"],["bn-BD","Bangla (bn-BD)"],["en-US","English (en-US)"],["hi-IN","Hindi (hi-IN)"],["auto","🌐 Auto-detect language"]].map(([v,label])=>`<option value="${v}" ${s.voiceLang===v?"selected":""}>${label}</option>`).join("")}</select>
+    <p class="av-voice-note">${L("Mix mode: Bangla primary, English tech words (code, file, download, meeting, agent) stay English. Interim text shows live while you speak; say 'full stop / comma / new line' for punctuation, then edit before send. For best Bangla+English mix offline, use Whisper.cpp small (466MB) or medium (1.5GB) local - medium is most accurate for code-switching, small is faster on this laptop.","Mix mode: Bangla primary, English tech word (code, file, download, meeting, agent) English-ই থাকবে। বলার সময় interim text live দেখাবে; punctuation-এর জন্য 'full stop / comma / new line' বলো, পাঠানোর আগে edit করো। সবচেয়ে ভালো Bangla+English mix offline-এর জন্য Whisper.cpp small (466MB) বা medium (1.5GB) local - medium code-switching-এ সবচেয়ে accurate, small এই laptop-এ faster।")}</p>
+    <p class="av-voice-note">💡 ${L("Dictation quality tips: quiet room, mic 15-20cm from mouth, speak naturally at normal speed, pause between sentences, keep English words clear, check interim text, edit names/numbers before send.","Dictation quality tips: quiet room, mic মুখ থেকে 15-20cm, natural speed-এ বলো, sentence-এর মাঝে pause, English word clear বলো, interim text দেখো, নাম/number পাঠানোর আগে edit করো।")}</p>
     <select id="av-engine">${engines.map(x=>`<option ${s.engine===x?"selected":""}>${x}</option>`).join("")}</select>
     ${voiceCatalogHtml("av-voice-preset")}${bestExpressiveHtml()}${localEnginesHtml()}
     <input id="av-vkey" type="password" placeholder="${L("Voice API key (session only)","Voice API key (শুধু session)")}">
@@ -317,16 +321,16 @@ function act(a:string,p:HTMLElement){
   if(a.startsWith("dlengine:")){const e=LOCAL_ENGINES[Number(a.slice(9))];if(e){window.open(e.url,"_blank");log("Local engine download opened: "+e.name)}}
   if(a.startsWith("dlrank:")){const e=RANKED_OFFLINE[Number(a.slice(7))];if(e){window.open(e.url,"_blank");log("Offline voice download opened: "+e.name)}}
   if(a.startsWith("dlbundle:")){const e=BUNDLE[Number(a.slice(9))];if(e){window.open(e.url,"_blank");log("Bundle download opened: "+e.name)}}
-  if(a==="setbundle"){s.engine="local";s.voicePreset=s.voiceLang.startsWith("bn")?"local-mms-bangla-local":"local-kokoro-local";log("Built-in offline defaults set: Kokoro EN/HI + MMS Bangla (current: "+s.voicePreset+")")}
+  if(a==="setbundle"){s.engine="local";s.voicePreset=(s.voiceLang.startsWith("bn")||s.voiceLang==="auto")?"local-mms-bangla-local":"local-kokoro-local";log("Built-in offline defaults set: Kokoro EN/HI + MMS Bangla (current: "+s.voicePreset+")")}
   if(a==="ptt"){const SR=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;
     s.voiceLang=val(p,"#av-vlang")||s.voiceLang;s.engine=val(p,"#av-engine")||s.engine;
     s.autoSend=!!p.querySelector<HTMLInputElement>("#av-auto")?.checked;
     const k=val(p,"#av-vkey");if(k)sessionStorage.setItem("av_voice_key",k);
     if(recording){try{recog?.stop()}catch{} recording=false;save();render();return}
     if(!SR){log("SpeechRecognition unavailable; use local Whisper engine key route.");}
-    else{const r=new SR();recog=r;r.lang=s.voiceLang;r.interimResults=true;r.continuous=false;recording=true;dictation="";save();render();
+    else{const r=new SR();recog=r;r.lang=s.voiceLang==="bn-en-mix"||s.voiceLang==="auto"?"bn-BD":s.voiceLang;r.maxAlternatives=3;r.interimResults=true;r.continuous=false;recording=true;dictation="";save();render();
       r.onresult=(e:any)=>{let interim="",final="";for(const res of e.results){if(res.isFinal)final+=res[0].transcript;else interim+=res[0].transcript}
-        dictation=(final||interim).trim();
+        dictation=fixMix((final||interim).trim());
         if(final){recording=false;log(route(dictation)+" :: "+dictation);
           if(s.autoSend){s.approvals.push(dictation);void runCommand(dictation)}}
         render()};
