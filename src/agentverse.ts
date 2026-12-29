@@ -12,7 +12,7 @@ const save=()=>localStorage.setItem(KEY,JSON.stringify(s));
 const esc=(v:string)=>v.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 const L=(en:string,bn:string)=>s.lang==="bn"?bn:en;
 const log=(m:string)=>{s.log.unshift(new Date().toLocaleTimeString()+" "+m);s.log=s.log.slice(0,80);save()};
-let open=true,mini=false,recording=false,meetingOn=false,turn=0,muted=false,rot=-8,zoom=1;
+let open=true,mini=false,tab="voice",recording=false,meetingOn=false,turn=0,muted=false,rot=-8,zoom=1;
 const engines=["local","meta","elevenlabs","openai","azure","gemini"];
 /* Upstream bridge: main.ts registers real MusePrime hooks (accounts snapshot,
    send_direct_message native send, broadcast draft+tab, upsert_note). Until
@@ -68,7 +68,7 @@ function route(cmd:string):string{
 function render(){
   document.body.classList.toggle("av-glass-theme",s.glass);
   let fab=document.querySelector<HTMLButtonElement>(".av-fab");
-  if(!fab){fab=document.createElement("button");fab.className="av-fab";fab.textContent="Agentverse";fab.onclick=()=>{open=!open;render()};document.body.appendChild(fab)}
+  if(!fab){fab=document.createElement("button");fab.className="av-fab";fab.textContent="🎙 Agentverse";fab.onclick=()=>{open=!open;render()};document.body.appendChild(fab)}
   document.querySelector(".av-panel")?.remove(); if(!open)return;
   const p=document.createElement("section");p.className="av-panel"+(mini?" av-mini":"");
   const desks=s.workers.map((w,i)=>`<div class="av-desk" style="left:${8+(i%5)*18}%;top:${12+Math.floor(i/5)*34}%"><span class="av-avatar">🧑‍💻</span>${esc(w.name)}<br>${esc(w.status)}</div>`).join("")||`<p>${L("No workers yet. Add one below.","এখনো worker নেই। নিচে add করো।")}</p>`;
@@ -84,45 +84,46 @@ function render(){
    <button data-a="import" class="alt">Import JSON</button>
    <span>${bridge?L("Bridge: ","Bridge: ")+accounts().length+L(" accounts"," account"):L("Local only","শুধু local")}</span></div>
   ${searchQ?`<div class="av-log">${esc(searchAll(searchQ).join("\n")||L("No matches","কিছু পাওয়া যায়নি"))}</div>`:""}
+  <nav class="av-tabs">${[["office","🏢 Office"],["command","⌨ Command"],["voice","🎙 Voice"],["meeting","🎧 Meeting"],["company","👥 Company"],["spaces","🗂 Spaces"],["computer","🖥 Computer"]].map(([k,label])=>`<button data-a="tab:${k}" class="${tab===k?"av-tab-on":"alt"}">${label}</button>`).join("")}</nav>
   <div class="av-grid">
-   <div class="av-card"><h3>${L("Office / HQ","Office / HQ")}</h3>
+   <div class="av-card" style="display:${tab==="office"?"block":"none"}"><h3>${L("Office / HQ","Office / HQ")}</h3>
     <div class="av-office"><div class="av-island" style="--av-rot:${rot}deg;--av-zoom:${zoom}">${desks}</div></div>
     <button data-a="rot" class="alt">⟳ Orbit</button><button data-a="zin" class="alt">Zoom +</button><button data-a="zout" class="alt">Zoom −</button>
     <input id="av-wname" placeholder="Worker name"><input id="av-wrole" placeholder="Role / goal"><input id="av-wvoice" placeholder="Per-agent voice name (optional)">
     <button data-a="addw">${L("Add worker","Worker add")}</button></div>
-   <div class="av-card"><h3>${L("Command Chat","Command Chat")}</h3>
+   <div class="av-card" style="display:${tab==="command"?"block":"none"}"><h3>${L("Command Chat","Command Chat")}</h3>
     <textarea id="av-cmd" rows="3" placeholder="@Name task · @all task · @A then @B task"></textarea>
     <button data-a="cmd">${L("Send command","Command পাঠাও")}</button>
     <button data-a="debate" class="alt">${L("Debate + Decision Card","Debate + Decision Card")}</button>
     <button data-a="relay" class="alt">${L("Relay last result","Relay last result")}</button>
     <div class="av-log">${esc(s.log.join("\n"))}</div></div>
-   <div class="av-card"><h3>${L("Company / Crew / SOP","Company / Crew / SOP")}</h3>
+   <div class="av-card" style="display:${tab==="company"?"block":"none"}"><h3>${L("Company / Crew / SOP","Company / Crew / SOP")}</h3>
     <div class="av-log">${s.workers.map(w=>`${esc(w.name)} · ${esc(w.role)} · mgr:${esc(w.manager||"-")} · budget ${w.spent}/${w.budget}`).join("\n")||"-"}</div>
     <button data-a="sop" class="alt">SOP PM→Architect→Engineer→QA</button>
     <button data-a="crew" class="alt">${L("Crew sequential","Crew sequential")}</button>
     <button data-a="approve" class="alt">${L("Approval inbox","Approval inbox")} (${s.approvals.length})</button>
     <div class="av-log">${esc(s.tasks.join("\n"))}</div></div>
-   <div class="av-card"><h3>${L("Spaces / Notes / Trend","Spaces / Notes / Trend")}</h3>
+   <div class="av-card" style="display:${tab==="spaces"?"block":"none"}"><h3>${L("Spaces / Notes / Trend","Spaces / Notes / Trend")}</h3>
     <input id="av-space" placeholder="https://… link or note title">
     <button data-a="space">${L("Save space/note","Save করো")}</button>
     <button data-a="trend" class="alt">Google Trends</button>
     <div class="av-log">${s.spaces.concat(s.notes).map(x=>esc(x.title)).join("\n")}</div></div>
-   <div class="av-card"><h3>${L("Voice Command","Voice Command")} ${recording?'<span class="av-rec">● REC</span>':""}</h3>
+   <div class="av-card" style="display:${tab==="voice"?"block":"none"}"><h3>${L("Voice Command","Voice Command")} ${recording?'<span class="av-rec">● REC</span>':""}</h3>
     <select id="av-vlang">${["bn-BD","hi-IN","en-US"].map(x=>`<option ${s.voiceLang===x?"selected":""}>${x}</option>`).join("")}</select>
     <select id="av-engine">${engines.map(x=>`<option ${s.engine===x?"selected":""}>${x}</option>`).join("")}</select>
     <input id="av-vkey" type="password" placeholder="${L("Voice API key (session only)","Voice API key (শুধু session)")}">
     <textarea id="av-voice" rows="2">${esc(dictation)}</textarea><textarea hidden placeholder="${L("Dictation appears here, edit before send","Dictation এখানে আসবে, পাঠানোর আগে edit করো")}"></textarea>
     <label><input type="checkbox" id="av-auto" ${s.autoSend?"checked":""} style="width:auto"> Auto-send</label><br>
-    <button data-a="ptt">🎙 Push-to-talk</button><button data-a="vsend" class="alt">${L("Send voice text","Voice text পাঠাও")}</button>
+    <button data-a="ptt" class="av-ptt">🎙<br>Push-to-talk</button><button data-a="vsend" class="alt">${L("Send voice text","Voice text পাঠাও")}</button>
     <button data-a="speak" class="alt">${L("Speak reply","উত্তর শোনাও")}</button></div>
-   <div class="av-card"><h3>${L("Voice Meeting","Voice Meeting")} ${meetingOn?"●":""}</h3>
+   <div class="av-card" style="display:${tab==="meeting"?"block":"none"}"><h3>${L("Voice Meeting","Voice Meeting")} ${meetingOn?"●":""}</h3>
     <div class="av-log">${esc(s.transcript.join("\n"))}</div>
     <button data-a="meet">${meetingOn?L("Stop meeting","Meeting বন্ধ"):L("Start meeting","Meeting শুরু")}</button>
     <button data-a="next" class="alt">${L("Next turn","পরের turn")}</button>
     <button data-a="mute" class="alt">${muted?"Unmute":"Mute"}</button>
     <button data-a="interrupt" class="alt">Interrupt</button>
     <button data-a="mnotes" class="alt">${L("Save notes","Notes save")}</button></div>
-   <div class="av-card"><h3>${L("Computer Use Gate","Computer Use Gate")}</h3>
+   <div class="av-card" style="display:${tab==="computer"?"block":"none"}"><h3>${L("Computer Use Gate","Computer Use Gate")}</h3>
     <select id="av-comp">${["single","always","off"].map(x=>`<option ${s.computer===x?"selected":""}>${x}</option>`).join("")}</select>
     <input id="av-allow" placeholder="Allowlist apps, comma separated" value="${esc(s.allowlist)}">
     <button data-a="comp">${L("Save permission","Permission save")}</button>
@@ -148,6 +149,7 @@ function searchAll(q:string):string[]{
 }
 function val(p:HTMLElement,id:string){return (p.querySelector<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>(id)?.value||"").trim()}
 function act(a:string,p:HTMLElement){
+  if(a.startsWith("tab:")){tab=a.slice(4);render();return}
   if(a==="close")open=false; if(a==="mini")mini=!mini;
   if(a==="lang")s.lang=s.lang==="en"?"bn":"en"; if(a==="glass")s.glass=!s.glass;
   if(a==="rot")rot+=15; if(a==="zin")zoom=Math.min(1.6,zoom+.1); if(a==="zout")zoom=Math.max(.6,zoom-.1);
