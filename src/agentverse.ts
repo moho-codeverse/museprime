@@ -6,7 +6,7 @@ type Worker={name:string;role:string;goal:string;backstory:string;voice:string;m
 type Item={title:string;body:string;tag:string};
 type State={lang:"en"|"bn";glass:boolean;workers:Worker[];spaces:Item[];notes:Item[];tasks:string[];approvals:string[];log:string[];transcript:string[];computer:string;allowlist:string;engine:string;autoSend:boolean;voiceLang:string;voicePreset:string};
 const KEY="agentverse_contrib_v1";
-const def:State={lang:"en",glass:true,workers:[],spaces:[],notes:[],tasks:[],approvals:[],log:[],transcript:[],computer:"single",allowlist:"",engine:"local",autoSend:false,voiceLang:"bn-BD",voicePreset:"openai-marin"};
+const def:State={lang:"en",glass:true,workers:[],spaces:[],notes:[],tasks:[],approvals:[],log:[],transcript:[],computer:"single",allowlist:"",engine:"local",autoSend:false,voiceLang:"bn-BD",voicePreset:"local-kokoro-local"};
 let s:State={...def}; try{s={...def,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch{}
 const save=()=>localStorage.setItem(KEY,JSON.stringify(s));
 const esc=(v:string)=>v.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
@@ -58,6 +58,11 @@ const VOICES:VoicePreset[]=[
  vp("Local downloadable engines","local","MMS Bangla Local","BN","offline MMS Bangla voice, same for all agents",1,.98),
  vp("Local downloadable engines","local","MMS Hindi Local","HI","offline MMS Hindi voice, same for all agents",1,.98),
  vp("Local downloadable engines","local","XTTS Local","EN/HI (+clone own voice)","offline XTTS expressive, same for all agents",1,1),
+ vp("Local downloadable engines","local","F5-TTS Local","EN/ZH (+clone own voice)","offline F5 natural clone style",1,1),
+ vp("Local downloadable engines","local","StyleTTS2 Local","EN","offline StyleTTS2 human style",1,.98),
+ vp("Local downloadable engines","local","Spark-TTS Local","EN/ZH (+clone own voice)","offline Spark expressive style",1,1),
+ vp("Local downloadable engines","local","Dia Local","EN dialogue","offline Dia ultra-expressive dialogue style",1.05,1.03),
+ vp("Local downloadable engines","local","Orpheus Local","EN emotion tags","offline Orpheus empathetic style",1.02,1),
 ];
 const presetById=(id:string)=>VOICES.find(v=>v.id===id)||VOICES[4];
 const curPreset=()=>presetById(s.voicePreset);
@@ -83,6 +88,38 @@ function localEnginesHtml():string{
    📦 ${esc(e.size)} · RAM ${esc(e.ram)} · 🌐 ${esc(e.lang)}<br>⚖ ${esc(e.license)}<br>
    <span>${esc(e.setup)}</span><br>
    <button data-a="dlengine:${i}" class="alt">⬇ ${L("Official download","Official download")}</button></div>`).join("")}</div>`;
+}
+/* Best expressive offline ranking. Honest license/size/RAM checked 2026-12-30.
+   Expressive rank != laptop fit: heavy GPU models rank high for expression
+   but are marked not recommended for Moho's i5-4200U / 8GB laptop. */
+type RankedVoice={rank:number;name:string;badge:string;score:string;lang:string;size:string;ram:string;license:string;fit:string;url:string;note:string};
+const RANKED_OFFLINE:RankedVoice[]=[
+ {rank:1,name:"Dia 1.6B (Nari Labs)",badge:"🏆 Most expressive dialogue",score:"Expression 10/10",lang:"EN only, 2-speaker dialogue + laughter/nonverbal",size:"~6.4 GB weights",ram:"GPU 4.4-10 GB VRAM, CUDA only tested",license:"Apache-2.0",fit:"❌ Not for i5-4200U/8GB (no CUDA GPU)",url:"https://github.com/nari-labs/dia",note:"Ultra-realistic conversation in one pass. Future GPU PC/cloud only."},
+ {rank:2,name:"Orpheus 3B (Canopy Labs)",badge:"🎭 Most empathetic / emotion tags",score:"Expression 9.5/10",lang:"EN, 8 built-in voices, laugh/sigh tags",size:"~6-15 GB full, GGUF Q4 ~2.4 GB",ram:"~8 GB+ VRAM practical",license:"Apache-2.0 declared + Llama 3.2 base terms",fit:"❌ Too heavy for this laptop",url:"https://huggingface.co/canopylabs/orpheus-3b-0.1-ft",note:"Human-like emotion prompting. Quantized GGUF exists but still heavy/slow on old CPU."},
+ {rank:3,name:"Coqui XTTS v2",badge:"🎙 Most expressive cloning-style",score:"Expression 9/10",lang:"EN/HI + 15 languages, clone own voice",size:"~1.8 GB model",ram:"~4 GB RAM, GPU better, CPU slow",license:"CPML, non-commercial only",fit:"⚠ Possible but slow on 8GB",url:"https://huggingface.co/coqui/XTTS-v2",note:"Clone only your own voice / with permission. Best expressive that can start on this laptop."},
+ {rank:4,name:"F5-TTS",badge:"✨ Very natural zero-shot clone",score:"Expression 8.5/10",lang:"EN/ZH, few-second reference clone",size:"~1.35 GB checkpoint + vocoder",ram:"~2-4 GB, GPU recommended",license:"Code MIT, weights CC-BY-NC (non-commercial)",fit:"⚠ CPU slow, no BN/HI",url:"https://github.com/SWivid/F5-TTS",note:"Fluent faithful speech, code-switching EN/ZH."},
+ {rank:5,name:"Spark-TTS 0.5B",badge:"⚡ Expressive LLM voice creation",score:"Expression 8.5/10",lang:"EN/ZH, zero-shot clone + voice design",size:"~2-2.7 GB download",ram:"~3-4 GB, GPU recommended",license:"Code Apache-2.0, weights CC-BY-NC-SA (non-commercial)",fit:"⚠ Heavy, no BN/HI",url:"https://github.com/SparkAudio/Spark-TTS",note:"Qwen2.5-based, controllable pitch/speed/gender."},
+ {rank:6,name:"StyleTTS 2",badge:"🧑 Human-level EN style diffusion",score:"Expression 8/10",lang:"EN (LibriTTS/LJSpeech)",size:"~770 MB-0.9 GB model",ram:"~1-2 GB",license:"Code MIT; pretrained = disclose synthetic + speaker consent",fit:"⚠ EN only, setup fiddly",url:"https://github.com/yl4579/StyleTTS2",note:"Kokoro is built on this family and is easier + lighter."},
+ {rank:7,name:"Kokoro-82M",badge:"⭐ BEST natural that fits this laptop",score:"Natural 8/10, speed 10/10",lang:"EN/HI + more, many built-in voices",size:"~330 MB model",ram:"~1 GB RAM, CPU fast",license:"Apache-2.0, free incl. commercial",fit:"✅ RECOMMENDED built-in default EN/HI",url:"https://huggingface.co/hexgrad/Kokoro-82M",note:"Most natural + expressive voice that runs well offline on i5-4200U/8GB."},
+ {rank:8,name:"MMS TTS Bangla (Meta open)",badge:"🇧🇩 BEST Bangla offline",score:"BN natural 7/10",lang:"BN (mms-tts-ben), HI/EN separate models",size:"~145 MB per language",ram:"~500 MB RAM",license:"CC-BY-NC, research/personal",fit:"✅ RECOMMENDED built-in default BN",url:"https://huggingface.co/facebook/mms-tts-ben",note:"Only strong downloadable Bangla voice in this list."},
+ {rank:9,name:"Piper",badge:"🪶 Fastest / lightest",score:"Natural 6/10, speed 10/10",lang:"EN/HI + 30 languages",size:"~60-100 MB per voice",ram:"~200 MB RAM, instant CPU",license:"MIT, free",fit:"✅ Backup / low-RAM mode",url:"https://github.com/rhasspy/piper",note:"Less expressive, but never lags. Good fallback voice."},
+];
+const BUNDLE=[
+ {name:"Kokoro-82M (EN/HI speak)",size:"~330 MB",url:"https://huggingface.co/hexgrad/Kokoro-82M"},
+ {name:"MMS Bangla (BN speak)",size:"~145 MB",url:"https://huggingface.co/facebook/mms-tts-ben"},
+ {name:"Whisper.cpp small (BN/HI/EN listen)",size:"466 MB model",url:"https://github.com/ggerganov/whisper.cpp"},
+];
+function bestExpressiveHtml():string{
+  return `<div class="av-best-offline"><h4>🏆 ${L("Best Expressive Offline Voices (ranking)","সবচেয়ে Expressive Offline Voice (ranking)")}</h4>
+  <div class="av-bundle"><b>⭐ ${L("Recommended bundle for your laptop (i5-4200U, 8GB)","তোমার laptop-এর জন্য recommended bundle (i5-4200U, 8GB)")}</b><br>
+  ${L("Kokoro + MMS-Bangla + Whisper small = ~941 MB total download, ~1 GB RAM peak. Built-in defaults: Kokoro for EN/HI, MMS for Bangla. Same voice for every agent, fully offline, no key.","Kokoro + MMS-Bangla + Whisper small = মোট ~941 MB download, ~1 GB RAM। Built-in default: EN/HI-তে Kokoro, Bangla-তে MMS। সব agent-এ একই voice, পুরো offline, key লাগবে না।")}<br>
+  ${BUNDLE.map((b,i)=>`<button data-a="dlbundle:${i}">⬇ ${esc(b.name)} · ${esc(b.size)}</button>`).join("")}
+  <button data-a="setbundle" class="alt">✅ ${L("Set built-in defaults (Kokoro/MMS)","Built-in default set করো (Kokoro/MMS)")}</button></div>
+  ${RANKED_OFFLINE.map((e,i)=>`<div class="av-engine-card ${e.fit.startsWith("✅")?"av-fit-ok":""}"><b>#${e.rank} ${esc(e.name)}</b> · ${esc(e.badge)}<br>
+   🎚 ${esc(e.score)} · 🌐 ${esc(e.lang)}<br>📦 ${esc(e.size)} · RAM/VRAM ${esc(e.ram)}<br>⚖ ${esc(e.license)}<br>
+   <b>${esc(e.fit)}</b><br><span>${esc(e.note)}</span><br>
+   <button data-a="dlrank:${i}" class="alt">⬇ ${L("Official download","Official download")}</button></div>`).join("")}
+  <p class="av-voice-note">${L("Honest limit: Dia/Orpheus are more expressive but need a CUDA GPU - they will not run well on this laptop. Kokoro+MMS is the most expressive built-in offline setup that actually fits. Clone only your own voice or with permission.","সৎ limit: Dia/Orpheus বেশি expressive কিন্তু CUDA GPU লাগে - এই laptop-এ ভালো চলবে না। Kokoro+MMS-ই সবচেয়ে expressive built-in offline setup যেটা সত্যি fit করে। Clone শুধু নিজের voice বা permission নিয়ে।")}</p></div>`;
 }
 function voiceCatalogHtml(id:string):string{
   const c=curPreset();
@@ -190,7 +227,7 @@ function render(){
    <div class="av-card" style="display:${tab==="voice"?"block":"none"}"><h3>${L("Voice Command","Voice Command")} ${recording?'<span class="av-rec">● REC</span>':""}</h3>
     <select id="av-vlang">${["bn-BD","hi-IN","en-US"].map(x=>`<option ${s.voiceLang===x?"selected":""}>${x}</option>`).join("")}</select>
     <select id="av-engine">${engines.map(x=>`<option ${s.engine===x?"selected":""}>${x}</option>`).join("")}</select>
-    ${voiceCatalogHtml("av-voice-preset")}${localEnginesHtml()}
+    ${voiceCatalogHtml("av-voice-preset")}${bestExpressiveHtml()}${localEnginesHtml()}
     <input id="av-vkey" type="password" placeholder="${L("Voice API key (session only)","Voice API key (শুধু session)")}">
     <textarea id="av-voice" rows="2">${esc(dictation)}</textarea><textarea hidden placeholder="${L("Dictation appears here, edit before send","Dictation এখানে আসবে, পাঠানোর আগে edit করো")}"></textarea>
     <label><input type="checkbox" id="av-auto" ${s.autoSend?"checked":""} style="width:auto"> Auto-send</label><br>
@@ -261,6 +298,9 @@ function act(a:string,p:HTMLElement){
   if(a==="space"){const x=val(p,"#av-space");if(x)(/^https?:/.test(x)?s.spaces:s.notes).push({title:x,body:"",tag:""})}
   if(a==="trend")window.open("https://trends.google.com/trending?geo=BD","_blank");
   if(a.startsWith("dlengine:")){const e=LOCAL_ENGINES[Number(a.slice(9))];if(e){window.open(e.url,"_blank");log("Local engine download opened: "+e.name)}}
+  if(a.startsWith("dlrank:")){const e=RANKED_OFFLINE[Number(a.slice(7))];if(e){window.open(e.url,"_blank");log("Offline voice download opened: "+e.name)}}
+  if(a.startsWith("dlbundle:")){const e=BUNDLE[Number(a.slice(9))];if(e){window.open(e.url,"_blank");log("Bundle download opened: "+e.name)}}
+  if(a==="setbundle"){s.engine="local";s.voicePreset=s.voiceLang.startsWith("bn")?"local-mms-bangla-local":"local-kokoro-local";log("Built-in offline defaults set: Kokoro EN/HI + MMS Bangla (current: "+s.voicePreset+")")}
   if(a==="ptt"){const SR=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;
     s.voiceLang=val(p,"#av-vlang")||s.voiceLang;s.engine=val(p,"#av-engine")||s.engine;
     s.autoSend=!!p.querySelector<HTMLInputElement>("#av-auto")?.checked;
