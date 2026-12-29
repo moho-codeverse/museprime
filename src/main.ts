@@ -84,7 +84,7 @@ import {
   openPrimeProModal,
   renderPrimeProModals,
 } from "./prime_pro";
-import { initAgentverse } from "./agentverse";
+import { initAgentverse, registerAgentverseBridge } from "./agentverse";
 initAgentverse();
 initPrimeHubState();
 initPrimeProState();
@@ -17319,6 +17319,46 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       if (acc) {
         await setModal({ kind: "remove", account: acc });
       }
+    },
+  });
+
+  registerAgentverseBridge({
+    listAccounts: () =>
+      (snapshot ?? state).accounts.map((a) => ({
+        alias: a.alias,
+        providerId: a.providerId,
+        uuid: a.uuid,
+        native: usesNativeDirectStage(a),
+      })),
+    sendNative: async (pid: string, uuid: string, prompt: string) => {
+      snapshot = await invoke<ManagerSnapshot>("send_direct_message", {
+        providerId: pid,
+        uuid,
+        content: prompt,
+      });
+      const chat = (snapshot.cueDirectChats ?? []).find(
+        (c) => (c.providerId ?? "cue") === pid && c.accountUuid === uuid
+      );
+      const msgs = chat?.messages ?? [];
+      for (let i = msgs.length - 1; i >= 0; i -= 1) {
+        if (msgs[i].role !== "user" && msgs[i].content?.trim()) return msgs[i].content.trim();
+      }
+      return "";
+    },
+    openBroadcast: (prompt: string) => {
+      setBroadcastPromptDraft(prompt);
+      if (isMobilePlatform(state.platform)) mobileTab = "broadcast";
+      else changeDesktopTab("broadcast");
+      rerenderPreservingScroll();
+    },
+    saveNote: async (title: string, content: string) => {
+      await callCommand("upsert_note", {
+        id: null, title, content, tags: ["Agentverse"], pinned: false,
+        sourceLabel: "Agentverse",
+      });
+    },
+    toast: (text: string) => {
+      if (snapshot) { snapshot.notice = text; rerenderPreservingScroll(); }
     },
   });
 

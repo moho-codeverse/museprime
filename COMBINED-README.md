@@ -59,3 +59,20 @@ npm run tauri build  # Windows MSI/portable, macOS dmg, Linux AppImage/deb
 Diff vs upstream: 3 files, 138 insertions, 0 deletions. Only new `src/agentverse.ts`, `src/agentverse.css`, 2-line hook in `src/main.ts`.
 Kept untouched: multi-account switcher/slots, Android switcher, WhatsApp/Telegram Web unlimited + mobile-fit, Prompt/Skill Vault live push, 1-tap encrypted backup, bug report + Telegram relay + live fix tracker, account card delete, proxy settings upstream, PIN, auto-update, all platform builds (Windows MSI/portable, Android APK, iOS IPA, Linux AppImage/deb, macOS dmg).
 No new ban-risk automation added beyond upstream existing code.
+
+## Agentverse upstream wiring (2026-12-29)
+- Bridge: `registerAgentverseBridge()` in src/agentverse.ts, registered in
+  src/main.ts bindEvents() (only main.ts change besides import hook).
+- Hooks used: accounts from ManagerSnapshot, native send via Tauri
+  `send_direct_message` (same path as PrimeHub sendNativeDirectPrompt),
+  web accounts via exported `setBroadcastPromptDraft()` + Broadcast tab,
+  notes via `upsert_note` command, toast via snapshot.notice.
+- Command Chat: @all = native accounts parallel + web prompt in Broadcast;
+  @Name matches account alias; @A then @B chain relays reply sequentially.
+  Debate sends to up to 4 native accounts, Decision Card saved as note.
+  Relay forwards last native reply. Voice text uses same routing.
+- Panel extras: search (workers/notes/tasks/log/accounts), Export/Import
+  JSON backup, localStorage persistence unchanged.
+- Still local: office/company/crew/SOP/spaces/meeting/computer gate state,
+  cloud voice engines key-gated selectors, web-account paste is manual
+  (upstream design). No new account automation added.

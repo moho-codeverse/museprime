@@ -14,6 +14,44 @@ const L=(en:string,bn:string)=>s.lang==="bn"?bn:en;
 const log=(m:string)=>{s.log.unshift(new Date().toLocaleTimeString()+" "+m);s.log=s.log.slice(0,80);save()};
 let open=false,mini=false,recording=false,meetingOn=false,turn=0,muted=false,rot=-8,zoom=1;
 const engines=["local","meta","elevenlabs","openai","azure","gemini"];
+/* Upstream bridge: main.ts registers real MusePrime hooks (accounts snapshot,
+   send_direct_message native send, broadcast draft+tab, upsert_note). Until
+   registered (e.g. plain web preview) panel stays local-first. */
+export type AvAccount={alias:string;providerId:string;uuid:string;native:boolean};
+export type AvBridge={listAccounts:()=>AvAccount[];sendNative:(providerId:string,uuid:string,prompt:string)=>Promise<string>;openBroadcast:(prompt:string)=>void;saveNote:(title:string,content:string)=>Promise<void>|void;toast?:(text:string)=>void};
+let bridge:AvBridge|null=null;
+export function registerAgentverseBridge(b:AvBridge){bridge=b;log("Upstream bridge connected: "+b.listAccounts().length+" accounts")}
+let lastReply="",searchQ="";
+const accounts=():AvAccount[]=>{try{return bridge?.listAccounts()||[]}catch{return[]}};
+const matchAccount=(name:string)=>accounts().find(a=>a.alias.toLowerCase()===name.toLowerCase())||accounts().find(a=>a.alias.toLowerCase().includes(name.toLowerCase()));
+async function sendTo(acc:AvAccount,prompt:string):Promise<string>{
+  if(!bridge)throw new Error("bridge not connected");
+  if(!acc.native){bridge.openBroadcast(prompt);return "(web account: prompt loaded in Broadcast tab, paste there)"}
+  const reply=await bridge.sendNative(acc.providerId,acc.uuid,prompt);
+  lastReply=reply||lastReply;return reply||"(sent, open chat for reply)";
+}
+async function runCommand(cmd:string){
+  const clean=cmd.replace(/@[\w-]+/g,"").trim()||cmd;
+  if(!bridge){log(route(cmd)+" :: "+cmd+" [local only]");return}
+  if(/@all\b/i.test(cmd)){
+    const accs=accounts();log("Broadcast @all → "+accs.length+" accounts");
+    const native=accs.filter(a=>a.native),web=accs.filter(a=>!a.native);
+    await Promise.all(native.map(async a=>{try{log(a.alias+": "+(await sendTo(a,clean)).slice(0,300))}catch(e){log(a.alias+" error: "+String(e))}}));
+    if(web.length){bridge.openBroadcast(clean);log(web.length+" web accounts: prompt in Broadcast tab")}
+    bridge.toast?.("Agentverse @all done ("+accs.length+")");render();return;
+  }
+  const chain=[...cmd.matchAll(/@([\w-]+)/g)].map(m=>m[1]);
+  if(chain.length){
+    let prompt=clean;
+    for(const name of chain){
+      const acc=matchAccount(name);
+      if(!acc){log("@"+name+": no matching account (worker only)");continue}
+      try{const r=await sendTo(acc,prompt);log(acc.alias+": "+r.slice(0,300));prompt=clean+"\n\nPrevious reply:\n"+r}catch(e){log(acc.alias+" error: "+String(e));break}
+    }
+    render();return;
+  }
+  log(route(cmd)+" :: "+cmd);
+}
 function speak(text:string,voiceName=""){
   const u=new SpeechSynthesisUtterance(text);u.lang=s.voiceLang;
   const vs=speechSynthesis.getVoices();const v=vs.find(x=>x.name===voiceName)||vs.find(x=>x.lang.startsWith(s.voiceLang.slice(0,2)));
@@ -40,6 +78,12 @@ function render(){
    <button data-a="glass" class="alt">${L("Sky Glass theme","Sky Glass theme")} ${s.glass?"✓":""}</button>
    <button data-a="mini" class="alt">${mini?"Full":"Mini popup"}</button>
    <button data-a="close" class="alt">✕</button></div>
+  <div class="av-row"><input id="av-search" placeholder="${L("Search workers, notes, tasks, log…","Search worker, note, task, log…")}" value="${esc(searchQ)}">
+   <button data-a="search" class="alt">Search</button>
+   <button data-a="export" class="alt">Export JSON</button>
+   <button data-a="import" class="alt">Import JSON</button>
+   <span>${bridge?L("Bridge: ","Bridge: ")+accounts().length+L(" accounts"," account"):L("Local only","শুধু local")}</span></div>
+  ${searchQ?`<div class="av-log">${esc(searchAll(searchQ).join("\n")||L("No matches","কিছু পাওয়া যায়নি"))}</div>`:""}
   <div class="av-grid">
    <div class="av-card"><h3>${L("Office / HQ","Office / HQ")}</h3>
     <div class="av-office"><div class="av-island" style="--av-rot:${rot}deg;--av-zoom:${zoom}">${desks}</div></div>
@@ -88,15 +132,38 @@ function render(){
   document.body.appendChild(p);
   p.querySelectorAll<HTMLButtonElement>("button[data-a]").forEach(b=>b.onclick=()=>act(b.dataset.a!,p));
 }
+function searchAll(q:string):string[]{
+  const n=q.toLowerCase(),hit=(x:string)=>x.toLowerCase().includes(n),out:string[]=[];
+  s.workers.filter(w=>hit(w.name+" "+w.role)).forEach(w=>out.push("Worker: "+w.name+" · "+w.role));
+  s.spaces.concat(s.notes).filter(x=>hit(x.title+" "+x.body)).forEach(x=>out.push("Note/Space: "+x.title));
+  s.tasks.filter(hit).forEach(x=>out.push("Task: "+x));
+  s.log.filter(hit).forEach(x=>out.push("Log: "+x));
+  accounts().filter(a=>hit(a.alias)).forEach(a=>out.push("Account: "+a.alias+" ("+a.providerId+(a.native?", native":", web")+")"));
+  return out.slice(0,40);
+}
 function val(p:HTMLElement,id:string){return (p.querySelector<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>(id)?.value||"").trim()}
 function act(a:string,p:HTMLElement){
   if(a==="close")open=false; if(a==="mini")mini=!mini;
   if(a==="lang")s.lang=s.lang==="en"?"bn":"en"; if(a==="glass")s.glass=!s.glass;
   if(a==="rot")rot+=15; if(a==="zin")zoom=Math.min(1.6,zoom+.1); if(a==="zout")zoom=Math.max(.6,zoom-.1);
   if(a==="addw"){const n=val(p,"#av-wname");if(n)s.workers.push({name:n,role:val(p,"#av-wrole"),goal:"",backstory:"",voice:"",manager:"",budget:100,spent:0,status:"Ready"});log("Worker added: "+n)}
-  if(a==="cmd"){const c=val(p,"#av-cmd");log(route(c)+" :: "+c);s.approvals.push(c)}
-  if(a==="debate"){const c=val(p,"#av-cmd");log("Debate: "+c);log("Decision Card — Decision: pending replies · Reason: debate round · Unresolved: "+c);s.tasks.push("Unresolved: "+c)}
-  if(a==="relay")log("Relay queued → next worker (retry/cancel in log)");
+  if(a==="search")searchQ=val(p,"#av-search");
+  if(a==="export"){const blob=new Blob([JSON.stringify({...s,exportedAt:new Date().toISOString()},null,2)],{type:"application/json"});
+    const u=URL.createObjectURL(blob),link=document.createElement("a");link.href=u;link.download="agentverse-backup.json";link.click();URL.revokeObjectURL(u);log("Exported JSON backup")}
+  if(a==="import"){const inp=document.createElement("input");inp.type="file";inp.accept="application/json";
+    inp.onchange=async()=>{const f=inp.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());
+      s={...def,...data};save();log("Imported JSON backup");render()}catch{log("Import failed: invalid JSON")}};inp.click();return}
+  if(a==="cmd"){const c=val(p,"#av-cmd");s.approvals.push(c);void runCommand(c)}
+  if(a==="debate"){const c=val(p,"#av-cmd");log("Debate: "+c);
+    const targets=accounts().filter(x=>x.native).slice(0,4);
+    if(bridge&&targets.length){void (async()=>{const replies:string[]=[];
+      await Promise.all(targets.map(async t=>{try{replies.push(t.alias+": "+await sendTo(t,"Debate this, short pros/cons + verdict:\n"+c))}catch(e){replies.push(t.alias+" error: "+String(e))}}));
+      const card="Decision Card\nTopic: "+c+"\n"+replies.join("\n\n")+"\nUnresolved: final pick by Moho";
+      log(card.slice(0,600));s.tasks.push("Unresolved: "+c);s.notes.push({title:"Decision Card "+new Date().toLocaleString(),body:card,tag:"debate"});
+      try{await bridge!.saveNote("Agentverse Decision Card",card)}catch{} save();render()})()}
+    else{log("Decision Card — Decision: pending replies · Reason: debate round · Unresolved: "+c);s.tasks.push("Unresolved: "+c)}}
+  if(a==="relay"){if(bridge&&lastReply){const next=accounts().find(x=>x.native);if(next)void sendTo(next,"Continue/relay this result:\n"+lastReply).then(r=>{log("Relay → "+next.alias+": "+r.slice(0,300));render()}).catch(e=>log("Relay error: "+String(e)))}
+    else log("Relay queued → next worker (no upstream reply yet)");}
   if(a==="sop")["PM","Architect","Engineer","QA"].forEach(x=>s.tasks.push("SOP: "+x));
   if(a==="crew")s.workers.forEach(w=>s.tasks.push("Crew: "+w.name+" "+w.role));
   if(a==="approve"){const x=s.approvals.shift();if(x)log("Approved: "+x)}
@@ -109,7 +176,7 @@ function act(a:string,p:HTMLElement){
       r.onerror=()=>{recording=false;render()};r.start();return}}
   if(a==="vsend"){s.voiceLang=val(p,"#av-vlang");s.engine=val(p,"#av-engine");s.autoSend=!!p.querySelector<HTMLInputElement>("#av-auto")?.checked;
     const k=val(p,"#av-vkey");if(k)sessionStorage.setItem("av_voice_key",k);
-    const t=val(p,"#av-voice");log(route(t)+" :: "+t)}
+    const t=val(p,"#av-voice");void runCommand(t)}
   if(a==="speak")speak(s.log[0]||"Ready");
   if(a==="meet"){meetingOn=!meetingOn;if(meetingOn)s.transcript.push("Meeting started")}
   if(a==="next"&&meetingOn&&s.workers.length){const w=s.workers[turn++%s.workers.length];const line=w.name+": "+(w.role||"ready");s.transcript.push(line);if(!muted)speak(line,w.voice)}
